@@ -8,10 +8,13 @@ name: APK client à installer
 # (serveurLocal.ts) et seuls les courses et les chauffeurs sont simulés. La carte du
 # district d'Abidjan (OpenStreetMap), l'index de 31 000 lieux et les pictogrammes sont
 # livrés dans l'APK (scripts/carte-hors-ligne), la position GPS est celle du téléphone.
+# Dépôt privé : les minutes d'Actions sont comptées. L'APK n'est plus construite à chaque
+# envoi sur la branche de travail (les APK sont construites et publiées par le serveur ORION) :
+# seulement sur `main`, ou à la demande (onglet Actions → Run workflow).
 on:
   workflow_dispatch:
   push:
-    branches: ['claude/orion-platform-overview-osgd1u']
+    branches: [main]
     paths:
       - 'frontend/**'
       - '.github/workflows/apk-client.yml'

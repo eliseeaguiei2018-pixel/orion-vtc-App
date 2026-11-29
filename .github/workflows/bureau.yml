@@ -7,9 +7,11 @@ name: Applications de bureau
 #   ou « [bureau] » dans le message de commit. macOS tourne sur un runner macOS, dont les
 #   minutes comptent dix fois sur un dépôt privé, d'où le déclenchement sur demande.
 # Installateurs : onglet Actions → l'exécution → rubrique Artifacts.
+# Dépôt privé : vérification des apps de bureau sur `main` seulement (ou à la demande) ;
+# les installateurs Windows et macOS restent à la demande ou avec « [bureau] » dans le commit.
 on:
   push:
-    branches: ['**']
+    branches: [main]
     paths:
       - 'bureau/**'
       - '.github/workflows/bureau.yml'
