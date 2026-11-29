@@ -106,21 +106,24 @@ export interface ApprocheTarif {
 }
 
 /**
- * GRILLE ORION : environ 40 % moins chère que Yango à Abidjan. La flotte ORION est 100 %
- * électrique : pas de carburant (environ 15 F d'énergie au km contre 60 F d'essence), donc
- * pas de hausse liée aux prix à la pompe, et pas de commission de 18 à 25 % prélevée sur le
- * chauffeur.
+ * GRILLE ORION : environ 20 % moins chère que Yango à Abidjan, sur chaque gamme. La flotte
+ * ORION est 100 % électrique : pas de carburant (environ 15 F d'énergie au km contre 60 F
+ * d'essence), donc pas de hausse liée aux prix à la pompe, et pas de commission de 18 à 25 %
+ * prélevée sur le chauffeur.
  *
- * Calée sur un RELEVÉ RÉEL de l'application Yango (23/11/2026, trafic dense) : Pharmacie
- * Saint-Bernard (Riviera Bonoumin) → bureau de la FAO (Riviera Golf), environ 5 km et 16 min :
- * Yango Éco 1 500 F, Confort 1 800 F, Confort+ 2 100 F. ORION : Argent ≈ 900 F (−40 %), l'Or (+5 %) et le
- * Diamant (+15 %) suivant la grille au-dessus de l'Argent. Les chiffres publics de Yango
- * (500 F + 250 F/km) surestimaient ses vrais prix d'environ moitié : ne plus s'y fier.
- * Hors taxes, avant le coefficient de gamme de 0,9. Le tout se règle depuis la console
- * (Tarification, Mon poste du PDG) : effet immédiat sur toutes les apps.
+ * Calée sur un RELEVÉ RÉEL de l'application Yango (29/11/2026, circulation fluide) : Zone
+ * industrielle de Yopougon → Riviera (Cocody), environ 19 km et 34 min : Yango Éco 5 500 F,
+ * Confort 6 000 F, Confort+ 6 500 F. ORION, zone à coefficient 1 : Argent 4 400 F (−20 %),
+ * l'Or (+5 %) et le Diamant (+15 %) suivant la grille au-dessus de l'Argent ; au départ de
+ * Yopougon (zone à 0,92) le même trajet revient à environ 4 050 F. Un relevé plus ancien
+ * (23/11, Riviera Bonoumin → Riviera Golf, 5 km : Éco 1 500 F) sous-estimait Yango sur les
+ * longs trajets. Hors taxes ; l'ajustement de la direction (Mon poste du PDG) part de 0 =
+ * cette politique.
+ * Le tout se règle depuis la console (Tarification, Mon poste du PDG) : effet immédiat sur
+ * toutes les apps.
  */
 export const DEFAULT_PRICING: PricingSettings = {
-  baseFare: 250, perKm: 80, perMinute: 12, minFare: 480, avgSpeedKmh: 24,
+  baseFare: 385, perKm: 130, perMinute: 19, minFare: 750, avgSpeedKmh: 24,
   tvaRate: TVA_RATE, feeRate: APP_FEE_RATE, insuranceRate: INSURANCE_RATE, trafficWeight: 0.6, stopFee: 250,
   multipliers: { argent: FLEET.argent.multiplier, or: FLEET.or.multiplier, diamant: FLEET.diamant.multiplier },
   majorationsPct: { argent: FLEET.argent.majorationPct, or: FLEET.or.majorationPct, diamant: FLEET.diamant.majorationPct },

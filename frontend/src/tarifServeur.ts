@@ -41,8 +41,8 @@ export function distanceVol(a: Pt, b: Pt): number {
 
 /** Barème des courses (DEFAULT_PRICING du serveur). */
 export const BAREME = {
-  // Grille ORION, environ 40 % sous Yango (flotte électrique) : voir DEFAULT_PRICING du serveur.
-  baseFare: 250, perKm: 80, perMinute: 12, minFare: 480, avgSpeedKmh: 24,
+  // Grille ORION, environ 20 % sous Yango (relevé du 29/11/2026) : voir DEFAULT_PRICING du serveur.
+  baseFare: 385, perKm: 130, perMinute: 19, minFare: 750, avgSpeedKmh: 24,
   tvaRate: 0.05, feeRate: 0.1, insuranceRate: 0.04, trafficWeight: 0.6, stopFee: 250,
   bodySurcharge: { berline: 1, suv: 1.08 } as Record<string, number>,
   /** Majoration de chaque gamme par rapport à l'Argent, en pour cent du prix de la course. */
@@ -144,7 +144,7 @@ export function supplementGamme(gamme: Gamme, montantArgent: number, horsAbidjan
 }
 
 /** Barème des livraisons à moto (DELIVERY_TARIFF du serveur). */
-export const BAREME_LIVRAISON = { baseFare: 145, perKm: 46, perMinute: 4, minFare: 400, avgSpeedKmh: 26 as const };
+export const BAREME_LIVRAISON = { baseFare: 218, perKm: 69, perMinute: 6, minFare: 600, avgSpeedKmh: 26 as const };
 
 /** Zone tarifaire : commune ou secteur résidentiel, avec ses règles de prix. */
 export interface ZoneTarif {

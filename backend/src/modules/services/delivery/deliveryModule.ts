@@ -60,11 +60,11 @@ export const SUPPLEMENTS_LIVRAISON = { portePorte: 150, isotherme: 100 } as cons
  * 70 % du prix d'une course Argent, le plancher protégeant les très courtes distances.
  */
 export const DELIVERY_TARIFF = {
-  baseFare: 145,
-  // Motos électriques : même baisse que les courses (grille calée sur les vrais prix Yango).
-  perKm: 46,
-  perMinute: 4,
-  minFare: 400,
+  baseFare: 218,
+  // Motos électriques : même politique que les courses (grille calée sur les vrais prix Yango, 29/11/2026).
+  perKm: 69,
+  perMinute: 6,
+  minFare: 600,
   avgSpeedKmh: 26, // la moto se faufile : plus rapide qu'une voiture en ville
   currency: 'XOF',
 } as const;

@@ -35,8 +35,8 @@ export interface TierDefinition {
   accent: string;
 }
 
-/** Multiplicateur de la grille de référence (l'ancienne grille Bronze, devenue Argent). */
-const GRILLE_REFERENCE = 0.9;
+/** Multiplicateur de la grille de référence : 1 depuis la grille du 29/11/2026 (20 % sous Yango). */
+const GRILLE_REFERENCE = 1;
 
 export const FLEET: Record<Tier, TierDefinition> = {
   argent: {

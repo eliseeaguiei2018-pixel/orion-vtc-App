@@ -253,7 +253,7 @@ test('barème changé en console : l’application reçoit la grille et affiche 
   assert.equal(put.statusCode, 200, put.body);
   const config = (await app.inject({ method: 'GET', url: '/config' })).json() as { prix: { bareme: Record<string, number>; livraison: Record<string, number> } };
   assert.deepEqual(config.prix.bareme, { baseFare: 350, perKm: 120, perMinute: 17, minFare: 700 });
-  assert.equal(config.prix.livraison.perKm, 46);
+  assert.equal(config.prix.livraison.perKm, 69);
   appli.appliquerGrillePrix(config.prix);
   try {
     const origin = LIEUX.cocody!, destination = LIEUX.plateau!;
@@ -270,7 +270,7 @@ test('barème changé en console : l’application reçoit la grille et affiche 
   } finally {
     // Les autres tests de ce fichier comparent au barème par défaut.
     const { DEFAULT_PRICING } = await import('../src/modules/services/ride/pricing.js');
-    appli.appliquerGrillePrix({ bareme: DEFAULT_PRICING, livraison: { baseFare: 145, perKm: 46, perMinute: 4, minFare: 400 } });
+    appli.appliquerGrillePrix({ bareme: DEFAULT_PRICING, livraison: { baseFare: 218, perKm: 69, perMinute: 6, minFare: 600 } });
     await app.close();
   }
 });
