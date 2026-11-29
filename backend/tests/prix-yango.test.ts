@@ -33,3 +33,17 @@ test('trajet relevé chez Yango : Argent ≈ 20 % sous Yango Éco, Or et Diamant
 test('aucun frais fixe de prise en charge par secteur (Yango n’en fait pas payer)', () => {
   for (const z of DEFAULT_ZONES) assert.ok(!z.pickupFee, `${z.id} : ${z.pickupFee} F`);
 });
+
+test('hors du district d’Abidjan, la remise de 20 % sous Yango est annulée : +25 % sur toutes les gammes', () => {
+  const RIVIERA = { lat: 5.3405, lng: -3.97 };
+  const GRAND_BASSAM = { lat: 5.211, lng: -3.737 };
+  const prix = (g: 'argent' | 'or' | 'diamant', horsAbidjanPct: number, destination = GRAND_BASSAM) =>
+    estimatePrice({ origin: RIVIERA, destination, category: g }, { settings: { ...DEFAULT_PRICING, horsAbidjanPct }, routeMeters: 40_000, trafficFactor: 1 }).amount;
+  for (const g of ['argent', 'or', 'diamant'] as const) {
+    const rapport = prix(g, 25) / prix(g, 0);
+    assert.ok(Math.abs(rapport - 1.25) <= 0.02, `${g} : ${prix(g, 0)} F → ${prix(g, 25)} F (×${rapport.toFixed(3)})`);
+  }
+  // Dans le district, le réglage n'a aucun effet.
+  const COCODY_ANGRE = { lat: 5.398, lng: -3.987 };
+  assert.equal(prix('argent', 25, COCODY_ANGRE), prix('argent', 0, COCODY_ANGRE));
+});

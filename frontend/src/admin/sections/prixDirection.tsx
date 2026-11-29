@@ -6,7 +6,8 @@ import { AdminError, LIVE, adminGet, adminPost } from '../api';
  *
  * Un seul curseur monte ou baisse TOUS les prix des courses et des livraisons d'un pourcentage. Il s'applique au
  * prix de l'Argent ; l'Or et le Diamant gardent leur écart de la grille ORION (+5 % et +15 %,
- * +10 % et +20 % hors d'Abidjan), réglable ici aussi. Le serveur l'applique à chaque nouveau
+ * +10 % et +20 % hors d'Abidjan), réglable ici aussi. Hors du district, la remise de 20 % sous
+ * Yango est annulée (+25 % sur toutes les gammes), réglable ici également. Le serveur l'applique à chaque nouveau
  * devis : les apps client et chauffeur suivent aussitôt, sans nouvelle version. Les courses
  * déjà commandées gardent leur prix fixe.
  */
@@ -16,6 +17,8 @@ interface EtatPrix {
   bornes: { min: number; max: number };
   majorationsPct: Grille;
   majorationsPctHorsAbidjan: Grille;
+  /** Hors du district d'Abidjan : majoration générale, toutes gammes (%). */
+  horsAbidjanPct: number;
   modifie: { le: string; par: string } | null;
   exemples: Array<{ trajet: string; km: number; prix: Record<'argent' | 'or' | 'diamant', number>; sansAjustement: Record<'argent' | 'or' | 'diamant', number> }>;
   /** Le même réglage s'applique aux livraisons (moto express et cargo, livrées dès que possible). */
@@ -40,12 +43,13 @@ export function PrixDirection() {
   const [pct, setPct] = useState(0);
   const [grille, setGrille] = useState<Grille>({ or: 5, diamant: 15 });
   const [grilleHors, setGrilleHors] = useState<Grille>({ or: 10, diamant: 20 });
+  const [horsPct, setHorsPct] = useState(25);
   const [confirmer, setConfirmer] = useState(false);
   const [envoi, setEnvoi] = useState(false);
   const [message, setMessage] = useState<{ texte: string; erreur?: boolean } | null>(null);
 
   const recevoir = useCallback((e: EtatPrix) => {
-    setEtat(e); setPct(e.ajustementPct); setGrille(e.majorationsPct); setGrilleHors(e.majorationsPctHorsAbidjan);
+    setEtat(e); setPct(e.ajustementPct); setGrille(e.majorationsPct); setGrilleHors(e.majorationsPctHorsAbidjan); setHorsPct(e.horsAbidjanPct ?? 0);
   }, []);
   useEffect(() => {
     if (!LIVE) return;
@@ -53,7 +57,7 @@ export function PrixDirection() {
   }, [recevoir]);
 
   const modifie = etat !== null && (pct !== etat.ajustementPct || grille.or !== etat.majorationsPct.or || grille.diamant !== etat.majorationsPct.diamant
-    || grilleHors.or !== etat.majorationsPctHorsAbidjan.or || grilleHors.diamant !== etat.majorationsPctHorsAbidjan.diamant);
+    || grilleHors.or !== etat.majorationsPctHorsAbidjan.or || grilleHors.diamant !== etat.majorationsPctHorsAbidjan.diamant || horsPct !== (etat.horsAbidjanPct ?? 0));
   const grilleValide = grille.diamant >= grille.or && grilleHors.diamant >= grilleHors.or;
   const lignes = useMemo(() => (etat?.exemples ?? []).map((ex) => ({ ...ex, nouveau: apercu(ex.sansAjustement.argent, pct, grille) })), [etat, pct, grille]);
   // Livraisons : le même pourcentage, sur le prix de base de chaque formule.
@@ -65,7 +69,7 @@ export function PrixDirection() {
   const bornes = etat?.bornes ?? { min: -50, max: 100 };
   const borner = (v: number) => Math.min(bornes.max, Math.max(bornes.min, Math.round(v * 10) / 10));
 
-  const appliquer = async (valeurs: { ajustementPct: number; majorationsPct: Grille; majorationsPctHorsAbidjan: Grille }) => {
+  const appliquer = async (valeurs: { ajustementPct: number; majorationsPct: Grille; majorationsPctHorsAbidjan: Grille; horsAbidjanPct: number }) => {
     setEnvoi(true); setMessage(null);
     try {
       const e = await adminPost<EtatPrix>('/admin/direction/prix', valeurs);
@@ -114,7 +118,8 @@ export function PrixDirection() {
         </div>
         <div>
           <h4>Hors d’Abidjan</h4>
-          <p className="adm-muted">Grille ORION : Or +10 %, Diamant +20 %.</p>
+          <p className="adm-muted">Hors du district, la remise de 20 % sous Yango est annulée : +25 % sur toutes les gammes, puis Or +10 %, Diamant +20 %.</p>
+          <ChampPct libelle="Toutes gammes" valeur={horsPct} onChange={setHorsPct} />
           <ChampPct libelle="Or" valeur={grilleHors.or} onChange={(v) => setGrilleHors((g) => ({ ...g, or: v }))} />
           <ChampPct libelle="Diamant" valeur={grilleHors.diamant} onChange={(v) => setGrilleHors((g) => ({ ...g, diamant: v }))} />
         </div>
@@ -172,7 +177,7 @@ export function PrixDirection() {
           <div className="adm-dialogue-actions">
             <button type="button" className="adm-btn" onClick={() => setConfirmer(false)} disabled={envoi}>Annuler</button>
             <button type="button" className="adm-btn solid" disabled={envoi}
-              onClick={() => void appliquer({ ajustementPct: pct, majorationsPct: grille, majorationsPctHorsAbidjan: grilleHors })}>
+              onClick={() => void appliquer({ ajustementPct: pct, majorationsPct: grille, majorationsPctHorsAbidjan: grilleHors, horsAbidjanPct: horsPct })}>
               {envoi ? 'Application…' : 'Confirmer et appliquer'}
             </button>
           </div>

@@ -1320,6 +1320,8 @@ export async function adminRoutes(app: FastifyInstance, container: Container): P
           longPickupPerKm: z.number().min(0).max(2000).optional(),
           longPickupThresholdKm: z.number().min(0).max(50).optional(),
           ajustementPct: z.number().min(-50).max(100).optional(),
+          // Hors du district d'Abidjan : majoration générale (toutes gammes), en pour cent.
+          horsAbidjanPct: z.number().min(0).max(200).optional(),
           // Arrêt en course : F CFA par minute (arrêt prévu ou demandé par le client).
           arretParMin: z.number().min(0).max(1000).optional(),
           // Approche du chauffeur comprise dans le prix (offerte jusqu'au seuil).
@@ -4061,6 +4063,7 @@ export async function adminRoutes(app: FastifyInstance, container: Container): P
         bornes: { min: AJUSTEMENT_MIN, max: AJUSTEMENT_MAX },
         majorationsPct: { or: p.majorationsPct['or'] ?? 0, diamant: p.majorationsPct['diamant'] ?? 0 },
         majorationsPctHorsAbidjan: { or: p.majorationsPctHorsAbidjan?.['or'] ?? 0, diamant: p.majorationsPctHorsAbidjan?.['diamant'] ?? 0 },
+        horsAbidjanPct: p.horsAbidjanPct ?? 0,
         modifie: p.ajustementModifie ?? null,
         // Prix sur des trajets types (hors trafic, zone et forte demande), avec et sans l'ajustement.
         exemples: TRAJETS_TYPES.map((t) => ({
@@ -4082,6 +4085,7 @@ export async function adminRoutes(app: FastifyInstance, container: Container): P
         ajustementPct: z.number().min(AJUSTEMENT_MIN).max(AJUSTEMENT_MAX),
         majorationsPct: z.object({ or: pct, diamant: pct }).optional(),
         majorationsPctHorsAbidjan: z.object({ or: pct, diamant: pct }).optional(),
+        horsAbidjanPct: z.number().min(0).max(200).optional(),
       }), req.body);
       // La grille garde son ordre : le Diamant ne coûte jamais moins que l'Or.
       for (const g of [body.majorationsPct, body.majorationsPctHorsAbidjan]) {
@@ -4092,10 +4096,11 @@ export async function adminRoutes(app: FastifyInstance, container: Container): P
         ajustementPct: Math.round(body.ajustementPct * 10) / 10,
         ...(body.majorationsPct ? { majorationsPct: body.majorationsPct } : {}),
         ...(body.majorationsPctHorsAbidjan ? { majorationsPctHorsAbidjan: body.majorationsPctHorsAbidjan } : {}),
+        ...(body.horsAbidjanPct !== undefined ? { horsAbidjanPct: body.horsAbidjanPct } : {}),
         ajustementModifie: { le: new Date().toISOString(), par: admin.name || admin.username || 'Direction' },
       });
       audit(req, 'pricing.direction', undefined, {
-        avant: { ajustementPct: avant.ajustementPct, majorationsPct: avant.majorationsPct, majorationsPctHorsAbidjan: avant.majorationsPctHorsAbidjan },
+        avant: { ajustementPct: avant.ajustementPct, majorationsPct: avant.majorationsPct, majorationsPctHorsAbidjan: avant.majorationsPctHorsAbidjan, horsAbidjanPct: avant.horsAbidjanPct },
         apres: body,
       });
       return await etatPrix();

@@ -99,6 +99,7 @@ test('hors Abidjan, péages et mise à disposition : réglables depuis la consol
   const defaut = (await app.inject({ method: 'GET', url: '/admin/pricing', headers: AUTH })).json().pricing;
   assert.equal(defaut.insuranceRate, 0.04, 'ORION Assurance : 4 %');
   assert.deepEqual(defaut.majorationsPctHorsAbidjan, { argent: 0, or: 10, diamant: 20 });
+  assert.equal(defaut.horsAbidjanPct, 25, 'hors du district : la remise sous Yango est annulée');
   assert.deepEqual(defaut.miseADisposition, { tarifHeure: 5000, minHeures: 2, maxHeures: 12 });
   assert.deepEqual(defaut.peages.map((p: { id: string; montant: number; pont: boolean }) => [p.id, p.montant, p.pont]),
     [['hkb', 500, true], ['pont4', 500, true], ['bassam', 500, false], ['attinguie', 500, false], ['thomasset', 500, false]]);

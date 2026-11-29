@@ -49,6 +49,8 @@ export const BAREME = {
   majorationsPct: { argent: 0, or: 5, diamant: 15 } as Record<Gamme, number>,
   /** Même majoration quand la course sort du district d'Abidjan : 10 % entre les gammes. */
   majorationsPctHorsAbidjan: { argent: 0, or: 10, diamant: 20 } as Record<Gamme, number>,
+  /** Hors du district d'Abidjan : la remise sous Yango est annulée (+25 % sur toutes les gammes). */
+  horsAbidjanPct: 25,
   /** Mise à disposition à l'heure (Abidjan) : prix TTC d'une heure en Argent, durée permise. */
   miseADisposition: { tarifHeure: 5000, minHeures: 2, maxHeures: 12 } as const,
 };
@@ -72,6 +74,8 @@ export interface GrillePrixServeur {
   ajustementPct: number;
   majorationsPct: { or: number; diamant: number };
   majorationsPctHorsAbidjan: { or: number; diamant: number };
+  /** Hors du district d'Abidjan : majoration générale, toutes gammes (%). */
+  horsAbidjanPct: number;
   /** Coefficient de chaque gamme réglé en console (Tarification). */
   multipliers: Record<Gamme, number>;
   /** Barème hors taxes en vigueur (courses, puis livraisons à moto). */
@@ -115,6 +119,7 @@ export function appliquerGrillePrix(g: Partial<GrillePrixServeur> | undefined | 
   if (typeof g.ajustementPct === 'number' && Number.isFinite(g.ajustementPct)) ajustementDirection = 1 + Math.min(100, Math.max(-50, g.ajustementPct)) / 100;
   if (g.majorationsPct) Object.assign(BAREME.majorationsPct, { or: g.majorationsPct.or, diamant: g.majorationsPct.diamant });
   if (g.majorationsPctHorsAbidjan) Object.assign(BAREME.majorationsPctHorsAbidjan, { or: g.majorationsPctHorsAbidjan.or, diamant: g.majorationsPctHorsAbidjan.diamant });
+  if (typeof g.horsAbidjanPct === 'number' && Number.isFinite(g.horsAbidjanPct) && g.horsAbidjanPct >= 0 && g.horsAbidjanPct <= 200) BAREME.horsAbidjanPct = g.horsAbidjanPct;
   if (g.multipliers) {
     for (const k of ORDRE_GAMMES) {
       const v = g.multipliers[k];
@@ -339,9 +344,11 @@ export function prixCourse(d: {
   const plancher = Math.max(brut, s.minFare * m, regles.premiumFloor ?? 0);
 
   const tauxTtc = 1 + s.tvaRate + s.feeRate + (d.insurance ? s.insuranceRate : 0);
-  const montantArgent = arrondi50(plancher * tauxTtc * ajustementDirection);
-  // Hors d'Abidjan, l'écart entre gammes passe à 10 % ; les péages de l'itinéraire choisi s'ajoutent tels quels.
+  // Hors d'Abidjan, la remise sous Yango est annulée (+25 % par défaut) et l'écart entre gammes
+  // passe à 10 % ; les péages de l'itinéraire choisi s'ajoutent tels quels.
   const horsAbidjan = sortDAbidjan([d.origin, ...(d.stops ?? []), d.destination]);
+  const coefHorsAbidjan = horsAbidjan ? 1 + Math.max(0, s.horsAbidjanPct) / 100 : 1;
+  const montantArgent = arrondi50(plancher * tauxTtc * ajustementDirection * coefHorsAbidjan);
   const peage = d.itineraire === 'normal' ? 0 : PEAGES_TARIF.filter((p) => d.peages?.includes(p.id)).reduce((t, p) => t + p.montant, 0);
   const prixCourse = montantArgent + supplementGamme(d.gamme ?? 'argent', montantArgent, horsAbidjan);
   const amount = prixCourse + peage;

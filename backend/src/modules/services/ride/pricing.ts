@@ -31,6 +31,12 @@ export interface PricingSettings {
    * des 13 communes) : l'écart entre gammes passe à 10 % — Or + 10 %, Diamant + 20 %.
    */
   majorationsPctHorsAbidjan: Record<Tier, number>;
+  /**
+   * Hors du district d'Abidjan (départ, arrêt ou arrivée), majoration générale du prix de la
+   * course, toutes gammes, en POUR CENT : 25 = la remise de 20 % sous Yango est annulée
+   * (1 / 0,8), le prix redevient « normal ». Appliquée avant l'écart entre gammes.
+   */
+  horsAbidjanPct: number;
   /** Postes de péage (montant véhicule léger) : ajoutés au prix quand l'itinéraire choisi les franchit. */
   peages: Peage[];
   /**
@@ -128,6 +134,7 @@ export const DEFAULT_PRICING: PricingSettings = {
   multipliers: { argent: FLEET.argent.multiplier, or: FLEET.or.multiplier, diamant: FLEET.diamant.multiplier },
   majorationsPct: { argent: FLEET.argent.majorationPct, or: FLEET.or.majorationPct, diamant: FLEET.diamant.majorationPct },
   majorationsPctHorsAbidjan: { argent: 0, or: 10, diamant: 20 },
+  horsAbidjanPct: 25,
   peages: PEAGES.map((p) => ({ ...p })),
   miseADisposition: { tarifHeure: 5000, minHeures: 2, maxHeures: 12 },
   bodySurcharge: { berline: 1.0, suv: 1.08 },
@@ -374,9 +381,11 @@ export function estimatePrice(req: EstimateRequest, ctx: PricingContext = {}): P
   // TVA, frais, assurance) est recalculé à partir du montant final, pour rester juste.
   const tauxTtc = 1 + s.tvaRate + s.feeRate + (req.insurance ? s.insuranceRate : 0);
   // Ajustement général décidé par la direction (Mon poste du PDG), avant la majoration de gamme.
-  const montantArgent = roundFcfa((floored - discount) * tauxTtc * coefAjustement(s));
-  // Hors d'Abidjan (départ, arrêt ou arrivée hors du district), l'écart entre gammes passe à 10 %.
+  // Hors d'Abidjan (départ, arrêt ou arrivée hors du district) : la remise sous Yango est annulée
+  // (+25 % par défaut, réglable par la direction) et l'écart entre gammes passe à 10 %.
   const horsAbidjan = sortDAbidjan([req.origin, ...stops, req.destination]);
+  const coefHorsAbidjan = horsAbidjan ? 1 + Math.max(0, s.horsAbidjanPct ?? 0) / 100 : 1;
+  const montantArgent = roundFcfa((floored - discount) * tauxTtc * coefAjustement(s) * coefHorsAbidjan);
   // Péages de l'itinéraire choisi (pont HKB, 4ᵉ pont…) : reversés tels quels, sans majoration.
   const peage = peagesRetenus(req, s).reduce((t, p) => t + p.montant, 0);
   const prixCourse = montantArgent + supplementGamme(category, montantArgent, s, horsAbidjan);
