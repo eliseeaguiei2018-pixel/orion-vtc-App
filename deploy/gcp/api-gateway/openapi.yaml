@@ -199,6 +199,8 @@ paths:
   /apps/{chemin=**}:
     parameters: [{ name: chemin, in: path, required: true, type: string }]
     get: { operationId: apps_sous_get, <<: [*compteur, *reponses] }
+    # Journal des appareils (version en cours, étapes de mise à jour) : sans donnée personnelle.
+    post: { operationId: apps_sous_post, <<: [*compteur, *reponses] }
   # Lien court vers la dernière APK d'une app (première installation).
   /telecharger/{chemin=**}:
     parameters: [{ name: chemin, in: path, required: true, type: string }]
