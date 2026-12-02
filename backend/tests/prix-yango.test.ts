@@ -2,42 +2,68 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_PRICING, estimatePrice } from '../src/modules/services/ride/pricing.js';
 import { DEFAULT_ZONES } from '../src/modules/settings/service.js';
-import { haversineMeters } from '../src/core/geo.js';
 
 /**
- * ORION ENVIRON 20 % MOINS CHER QUE YANGO, sur un RELEVÉ RÉEL de l'application Yango
- * (29/11/2026, circulation fluide, via les routes à péage) : Zone industrielle de Yopougon →
- * Riviera (Cocody), environ 19 km et 34 min : Éco 5 500 F, Confort 6 000 F, Confort+ 6 500 F.
- * Un relevé plus ancien (23/11, Riviera Bonoumin → Riviera Golf, 5 km : Éco 1 500 F) donnait
- * une grille 32 % sous Yango sur les longs trajets : la référence est désormais le long trajet.
+ * ORION 20 % MOINS CHER QUE YANGO, sur le PRIX DE BASE de Yango, lu sur deux relevés réels de
+ * son application qui se recoupent :
+ *  - 23/11/2026, Riviera Bonoumin → Riviera Golf, 5 km : Éco 1 500 F ;
+ *  - 02/12/2026 (mercredi 10 h 20, +10 % de trafic mesuré), Riviera → aéroport FHB par la voie
+ *    normale, 22,2 km et 52 min : Éco 4 800 F, Confort 5 700 F, Confort+ 6 600 F.
+ * Un troisième relevé (dimanche 29/11, Yopougon → Riviera, 19 km : Éco 5 500 F) était pris
+ * pendant une hausse Yango (+36 % sur sa base) : la grille calée dessus mettait ORION
+ * au-dessus de Yango le reste du temps (6 300 F contre 4 800 F sur le trajet du 02/12).
  */
-// Coefficient de zone 1 (la grille elle-même) : au départ de Yopougon, la zone applique −8 %.
+const RIVIERA = { lat: 5.3405, lng: -3.97 };
+const AEROPORT = { lat: 5.2614, lng: -3.9268 };
+const BONOUMIN = { lat: 5.37, lng: -3.95 };
+const RIVIERA_GOLF = { lat: 5.337, lng: -3.974 };
 const ZONE_INDUSTRIELLE_YOPOUGON = { lat: 5.37, lng: -4.08 };
-const RIVIERA_COCODY = { lat: 5.3405, lng: -3.97 };
-const YANGO = { eco: 5500, confort: 6000, confortPlus: 6500 };
+type Gamme = 'argent' | 'or' | 'diamant';
+const ecart = (orion: number, yango: number) => 1 - orion / yango;
 
-test('trajet relevé chez Yango : Argent ≈ 20 % sous Yango Éco, Or et Diamant au moins 15 % sous Confort et Confort+', () => {
+test('relevé du 02/12 (Riviera → aéroport, 22,2 km, +10 % trafic) : Argent 20 % sous Yango Éco, Or et Diamant sous Confort et Confort+', () => {
+  const YANGO = { eco: 4800, confort: 5700, confortPlus: 6600 };
+  const prix = (g: Gamme) => estimatePrice(
+    { origin: RIVIERA, destination: AEROPORT, category: g, itineraire: 'normal' },
+    { settings: DEFAULT_PRICING, routeMeters: 22_200, trafic: { pct: 10, periode: 'journee', partDense: 1, partBouchon: 0, bouchons: [], source: 'mesure' } },
+  ).amount;
+  assert.equal(prix('argent'), 3850);
+  assert.ok(Math.abs(ecart(prix('argent'), YANGO.eco) - 0.2) <= 0.03, `Argent ${prix('argent')} F pour ${YANGO.eco} F chez Yango`);
+  assert.ok(prix('or') <= YANGO.confort * 0.8, `Or ${prix('or')} F pour ${YANGO.confort} F`);
+  assert.ok(prix('diamant') <= YANGO.confortPlus * 0.8, `Diamant ${prix('diamant')} F pour ${YANGO.confortPlus} F`);
+  // Grille entre gammes : Or ≈ Argent + 5 %, Diamant ≈ Argent + 15 % (arrondis à 50 F).
+  assert.ok(Math.abs(prix('or') - prix('argent') * 1.05) <= 50);
+  assert.ok(Math.abs(prix('diamant') - prix('argent') * 1.15) <= 50);
+});
+
+test('relevé du 23/11 (Bonoumin → Riviera Golf, 5 km, fluide) : Argent 20 % sous Yango Éco', () => {
+  const YANGO_ECO = 1500;
+  const argent = estimatePrice({ origin: BONOUMIN, destination: RIVIERA_GOLF, category: 'argent' }, { settings: DEFAULT_PRICING, routeMeters: 5000, trafficFactor: 1 }).amount;
+  assert.equal(argent, 1200);
+  assert.ok(Math.abs(ecart(argent, YANGO_ECO) - 0.2) <= 0.03, `Argent ${argent} F pour ${YANGO_ECO} F chez Yango`);
+});
+
+test('relevé du 29/11 pris pendant une hausse Yango (19 km : 5 500 F) : ORION reste nettement dessous, sans dépasser la moitié', () => {
   for (const km of [18.5, 19.3, 20]) {
-    const ctx = { settings: DEFAULT_PRICING, routeMeters: km * 1000, trafficFactor: 1 };
-    const prix = (g: 'argent' | 'or' | 'diamant') => estimatePrice({ origin: ZONE_INDUSTRIELLE_YOPOUGON, destination: RIVIERA_COCODY, category: g }, ctx).amount;
-    const ecart = 1 - prix('argent') / YANGO.eco;
-    assert.ok(ecart >= 0.15 && ecart <= 0.25, `${km} km : Argent ${prix('argent')} F pour ${YANGO.eco} F chez Yango (${Math.round(ecart * 100)} %)`);
-    assert.ok(prix('or') <= YANGO.confort * 0.85, `${km} km : Or ${prix('or')} F`);
-    assert.ok(prix('diamant') <= YANGO.confortPlus * 0.85, `${km} km : Diamant ${prix('diamant')} F`);
-    // Grille entre gammes : Or ≈ Argent + 5 %, Diamant ≈ Argent + 15 % (arrondis à 50 F).
-    assert.ok(Math.abs(prix('or') - prix('argent') * 1.05) <= 50);
-    assert.ok(Math.abs(prix('diamant') - prix('argent') * 1.15) <= 50);
+    const argent = estimatePrice({ origin: ZONE_INDUSTRIELLE_YOPOUGON, destination: RIVIERA, category: 'argent' }, { settings: DEFAULT_PRICING, routeMeters: km * 1000, trafficFactor: 1 }).amount;
+    const e = ecart(argent, 5500);
+    assert.ok(e >= 0.35 && e <= 0.5, `${km} km : Argent ${argent} F (${Math.round(e * 100)} % sous 5 500 F)`);
   }
 });
 
-test('aucun frais fixe de prise en charge par secteur (Yango n’en fait pas payer)', () => {
-  for (const z of DEFAULT_ZONES) assert.ok(!z.pickupFee, `${z.id} : ${z.pickupFee} F`);
+test('zones par défaut : facteur neutre partout et aucun frais fixe de prise en charge (la remise vaut dans tout Abidjan)', () => {
+  for (const z of DEFAULT_ZONES) {
+    assert.equal(z.factor, 1, `${z.id} : facteur ${z.factor}`);
+    assert.ok(!z.pickupFee, `${z.id} : ${z.pickupFee} F`);
+  }
+  // Les micro-secteurs gardent leurs services (attente maximale, prime chauffeur).
+  const golf = DEFAULT_ZONES.find((z) => z.id === 'riviera-golf');
+  assert.ok(golf?.dedicated && golf.driverBonus === 300 && golf.waitMaxMin === 5);
 });
 
 test('hors du district d’Abidjan, la remise de 20 % sous Yango est annulée : +25 % sur toutes les gammes', () => {
-  const RIVIERA = { lat: 5.3405, lng: -3.97 };
   const GRAND_BASSAM = { lat: 5.211, lng: -3.737 };
-  const prix = (g: 'argent' | 'or' | 'diamant', horsAbidjanPct: number, destination = GRAND_BASSAM) =>
+  const prix = (g: Gamme, horsAbidjanPct: number, destination = GRAND_BASSAM) =>
     estimatePrice({ origin: RIVIERA, destination, category: g }, { settings: { ...DEFAULT_PRICING, horsAbidjanPct }, routeMeters: 40_000, trafficFactor: 1 }).amount;
   for (const g of ['argent', 'or', 'diamant'] as const) {
     const rapport = prix(g, 25) / prix(g, 0);

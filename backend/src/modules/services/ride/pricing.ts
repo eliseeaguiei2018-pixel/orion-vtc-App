@@ -117,19 +117,22 @@ export interface ApprocheTarif {
  * d'essence), donc pas de hausse liée aux prix à la pompe, et pas de commission de 18 à 25 %
  * prélevée sur le chauffeur.
  *
- * Calée sur un RELEVÉ RÉEL de l'application Yango (29/11/2026, circulation fluide) : Zone
- * industrielle de Yopougon → Riviera (Cocody), environ 19 km et 34 min : Yango Éco 5 500 F,
- * Confort 6 000 F, Confort+ 6 500 F. ORION, zone à coefficient 1 : Argent 4 400 F (−20 %),
- * l'Or (+5 %) et le Diamant (+15 %) suivant la grille au-dessus de l'Argent ; au départ de
- * Yopougon (zone à 0,92) le même trajet revient à environ 4 050 F. Un relevé plus ancien
- * (23/11, Riviera Bonoumin → Riviera Golf, 5 km : Éco 1 500 F) sous-estimait Yango sur les
- * longs trajets. Hors taxes ; l'ajustement de la direction (Mon poste du PDG) part de 0 =
- * cette politique.
+ * Calée sur le PRIX DE BASE de Yango, lu sur deux relevés réels de son application qui se
+ * recoupent : 23/11/2026, Riviera Bonoumin → Riviera Golf, 5 km : Éco 1 500 F ; 02/12/2026
+ * (mercredi 10 h 20, +10 % de trafic mesuré), Riviera → aéroport FHB par la voie normale,
+ * 22,2 km et 52 min : Éco 4 800 F, Confort 5 700 F, Confort+ 6 600 F. ORION, zone neutre :
+ * 1 200 F et 3 850 F (−20 %). Un troisième relevé (dimanche 29/11, 19 km : Éco 5 500 F)
+ * était pris PENDANT UNE HAUSSE Yango (+36 % sur sa base) : la grille calée dessus mettait
+ * ORION au-dessus de Yango le reste du temps. Yango bouge avec sa demande ; la grille ORION
+ * se compare donc à son prix de base, et le trafic et la majoration de demande d'ORION
+ * s'ajoutent par-dessus, comme chez lui. Les facteurs de zone restent à 1 (DEFAULT_ZONES) :
+ * un départ de Riviera Golf à +15 % annulait la remise. Hors taxes ; l'ajustement de la
+ * direction (Mon poste du PDG) part de 0 = cette politique.
  * Le tout se règle depuis la console (Tarification, Mon poste du PDG) : effet immédiat sur
  * toutes les apps.
  */
 export const DEFAULT_PRICING: PricingSettings = {
-  baseFare: 385, perKm: 130, perMinute: 19, minFare: 750, avgSpeedKmh: 24,
+  baseFare: 460, perKm: 85, perMinute: 12.5, minFare: 700, avgSpeedKmh: 24,
   tvaRate: TVA_RATE, feeRate: APP_FEE_RATE, insuranceRate: INSURANCE_RATE, trafficWeight: 0.6, stopFee: 250,
   multipliers: { argent: FLEET.argent.multiplier, or: FLEET.or.multiplier, diamant: FLEET.diamant.multiplier },
   majorationsPct: { argent: FLEET.argent.majorationPct, or: FLEET.or.majorationPct, diamant: FLEET.diamant.majorationPct },

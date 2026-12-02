@@ -41,25 +41,31 @@ export interface Zone {
 /** Rang des gammes pour le standard minimal de zone (source : catalogue de la flotte). */
 export { TIER_RANK } from '../fleet/catalog.js';
 
-/** Communes d'Abidjan avec un facteur neutre au départ (ajustable depuis la console). */
+/**
+ * Communes et secteurs d'Abidjan, tous à facteur NEUTRE (1) : la grille ORION est calée 20 %
+ * sous le prix de base de Yango, et un facteur de zone (Riviera Golf +15 %, Yopougon −8 %…)
+ * cassait cette promesse selon le quartier de départ. Les micro-secteurs gardent leurs
+ * services (attente maximale, prime chauffeur, standard minimal) ; le facteur reste réglable
+ * depuis la console.
+ */
 export const DEFAULT_ZONES: Zone[] = [
-  { id: 'plateau', name: 'Plateau', factor: 1.05, lat: 5.3236, lng: -4.0217, radiusKm: 2.5, active: true },
+  { id: 'plateau', name: 'Plateau', factor: 1.0, lat: 5.3236, lng: -4.0217, radiusKm: 2.5, active: true },
   { id: 'cocody', name: 'Cocody', factor: 1.0, lat: 5.3596, lng: -3.9903, radiusKm: 5, active: true },
   { id: 'marcory', name: 'Marcory', factor: 1.0, lat: 5.3007, lng: -3.9877, radiusKm: 3.5, active: true },
-  { id: 'treichville', name: 'Treichville', factor: 0.95, lat: 5.2925, lng: -4.0027, radiusKm: 2.5, active: true },
-  { id: 'adjame', name: 'Adjamé', factor: 0.95, lat: 5.3644, lng: -4.0225, radiusKm: 2.5, active: true },
-  { id: 'yopougon', name: 'Yopougon', factor: 0.92, lat: 5.3456, lng: -4.0864, radiusKm: 6, active: true },
-  { id: 'abobo', name: 'Abobo', factor: 0.92, lat: 5.4204, lng: -4.0159, radiusKm: 6, active: true },
-  { id: 'aeroport', name: 'Aéroport (Port-Bouët)', factor: 1.1, lat: 5.2614, lng: -3.9268, radiusKm: 4, active: true },
-  /* Micro-secteurs résidentiels premium (qualité de service garantie). */
+  { id: 'treichville', name: 'Treichville', factor: 1.0, lat: 5.2925, lng: -4.0027, radiusKm: 2.5, active: true },
+  { id: 'adjame', name: 'Adjamé', factor: 1.0, lat: 5.3644, lng: -4.0225, radiusKm: 2.5, active: true },
+  { id: 'yopougon', name: 'Yopougon', factor: 1.0, lat: 5.3456, lng: -4.0864, radiusKm: 6, active: true },
+  { id: 'abobo', name: 'Abobo', factor: 1.0, lat: 5.4204, lng: -4.0159, radiusKm: 6, active: true },
+  { id: 'aeroport', name: 'Aéroport (Port-Bouët)', factor: 1.0, lat: 5.2614, lng: -3.9268, radiusKm: 4, active: true },
+  /* Micro-secteurs résidentiels (qualité de service garantie, sans surcoût client). */
   // Secteurs placés sur les vrais quartiers (Riviera Golf au bord de la lagune, Beverly Hills à
   // l'est) : ils étaient décalés de 3 à 4 km vers Riviera Bonoumin et Palmeraie, majorés à tort.
-  { id: 'riviera-golf', name: 'Riviera Golf', factor: 1.15, lat: 5.337, lng: -3.974, radiusKm: 1.4, active: true, waitMaxMin: 5, driverBonus: 300, minStandard: 'argent', dedicated: true },
-  { id: 'deux-plateaux-vallon', name: 'Deux-Plateaux Vallon', factor: 1.1, lat: 5.3689, lng: -4.0004, radiusKm: 1.3, active: true, waitMaxMin: 5, driverBonus: 200, minStandard: 'argent' },
-  { id: 'cite-des-arts', name: 'Cocody Centre — Cité des Arts', factor: 1.08, lat: 5.3488, lng: -3.9962, radiusKm: 1.1, active: true, waitMaxMin: 6, driverBonus: 150 },
-  { id: 'cocody-danga', name: 'Cocody Danga', factor: 1.1, lat: 5.3391, lng: -4.0011, radiusKm: 1.0, active: true, waitMaxMin: 5, driverBonus: 200, minStandard: 'argent' },
-  { id: 'riviera-beverly-hills', name: 'Riviera Beverly Hills', factor: 1.18, lat: 5.351, lng: -3.9546, radiusKm: 1.0, active: true, waitMaxMin: 5, driverBonus: 300, minStandard: 'or', dedicated: true },
-  { id: 'marcory-zone4', name: 'Marcory Zone 4', factor: 1.08, lat: 5.2942, lng: -3.9846, radiusKm: 1.6, active: true, waitMaxMin: 6, driverBonus: 150 },
+  { id: 'riviera-golf', name: 'Riviera Golf', factor: 1.0, lat: 5.337, lng: -3.974, radiusKm: 1.4, active: true, waitMaxMin: 5, driverBonus: 300, minStandard: 'argent', dedicated: true },
+  { id: 'deux-plateaux-vallon', name: 'Deux-Plateaux Vallon', factor: 1.0, lat: 5.3689, lng: -4.0004, radiusKm: 1.3, active: true, waitMaxMin: 5, driverBonus: 200, minStandard: 'argent' },
+  { id: 'cite-des-arts', name: 'Cocody Centre — Cité des Arts', factor: 1.0, lat: 5.3488, lng: -3.9962, radiusKm: 1.1, active: true, waitMaxMin: 6, driverBonus: 150 },
+  { id: 'cocody-danga', name: 'Cocody Danga', factor: 1.0, lat: 5.3391, lng: -4.0011, radiusKm: 1.0, active: true, waitMaxMin: 5, driverBonus: 200, minStandard: 'argent' },
+  { id: 'riviera-beverly-hills', name: 'Riviera Beverly Hills', factor: 1.0, lat: 5.351, lng: -3.9546, radiusKm: 1.0, active: true, waitMaxMin: 5, driverBonus: 300, minStandard: 'or', dedicated: true },
+  { id: 'marcory-zone4', name: 'Marcory Zone 4', factor: 1.0, lat: 5.2942, lng: -3.9846, radiusKm: 1.6, active: true, waitMaxMin: 6, driverBonus: 150 },
 ];
 
 /** Disponibilité des services & de la ville — pilotée depuis la console. */

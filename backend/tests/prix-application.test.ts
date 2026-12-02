@@ -127,12 +127,13 @@ test('livraison : même prix dans l’application et sur le serveur, pour chaque
   await app.close();
 });
 
-test('le secteur de départ change le prix comme sur le serveur', () => {
+test('le secteur de départ ne change plus le prix : facteurs neutres dans l’application comme sur le serveur', () => {
   const at = new Date(2026, 0, 14, 22, 0, 0);            // 22 h : hors pointe, le trafic ne joue pas
-  const prix = (origin: Pt) => appli.prixCourse({ origin, destination: LIEUX.bingerville!, distanceMeters: 10_000, multiplier: 0.9, at }).amount;
+  const prix = (origin: Pt) => appli.prixCourse({ origin, destination: LIEUX.bingerville!, distanceMeters: 10_000, multiplier: 1, at }).amount;
   const neutre = prix(LIEUX.bingerville!);                 // hors zone : facteur 1
-  assert.ok(prix(LIEUX.yopougon!) < neutre, 'Yopougon (0,92) est moins cher');
-  assert.ok(prix(LIEUX.rivieraGolf!) > neutre, 'Riviera Golf (1,15) est plus cher');
+  assert.equal(prix(LIEUX.yopougon!), neutre, 'Yopougon : facteur 1');
+  assert.equal(prix(LIEUX.rivieraGolf!), neutre, 'Riviera Golf : facteur 1');
+  for (const z of appli.ZONES_TARIF) assert.equal(z.factor, 1, `${z.id} : facteur ${z.factor}`);
 });
 
 test('ORION Assurance : même supplément dans l’application et sur le serveur', () => {

@@ -41,8 +41,8 @@ export function distanceVol(a: Pt, b: Pt): number {
 
 /** Barème des courses (DEFAULT_PRICING du serveur). */
 export const BAREME = {
-  // Grille ORION, environ 20 % sous Yango (relevé du 29/11/2026) : voir DEFAULT_PRICING du serveur.
-  baseFare: 385, perKm: 130, perMinute: 19, minFare: 750, avgSpeedKmh: 24,
+  // Grille ORION, 20 % sous le prix de base de Yango (relevés des 23/11 et 02/12/2026) : voir DEFAULT_PRICING du serveur.
+  baseFare: 460, perKm: 85, perMinute: 12.5, minFare: 700, avgSpeedKmh: 24,
   tvaRate: 0.05, feeRate: 0.1, insuranceRate: 0.04, trafficWeight: 0.6, stopFee: 250,
   bodySurcharge: { berline: 1, suv: 1.08 } as Record<string, number>,
   /** Majoration de chaque gamme par rapport à l'Argent, en pour cent du prix de la course. */
@@ -166,20 +166,20 @@ export interface ZoneTarif {
 
 /** Zones tarifaires d'origine (DEFAULT_ZONES du serveur). */
 export const ZONES_TARIF: ZoneTarif[] = [
-  { id: 'plateau', name: 'Plateau', factor: 1.05, lat: 5.3236, lng: -4.0217, radiusKm: 2.5 },
+  { id: 'plateau', name: 'Plateau', factor: 1.0, lat: 5.3236, lng: -4.0217, radiusKm: 2.5 },
   { id: 'cocody', name: 'Cocody', factor: 1.0, lat: 5.3596, lng: -3.9903, radiusKm: 5 },
   { id: 'marcory', name: 'Marcory', factor: 1.0, lat: 5.3007, lng: -3.9877, radiusKm: 3.5 },
-  { id: 'treichville', name: 'Treichville', factor: 0.95, lat: 5.2925, lng: -4.0027, radiusKm: 2.5 },
-  { id: 'adjame', name: 'Adjamé', factor: 0.95, lat: 5.3644, lng: -4.0225, radiusKm: 2.5 },
-  { id: 'yopougon', name: 'Yopougon', factor: 0.92, lat: 5.3456, lng: -4.0864, radiusKm: 6 },
-  { id: 'abobo', name: 'Abobo', factor: 0.92, lat: 5.4204, lng: -4.0159, radiusKm: 6 },
-  { id: 'aeroport', name: 'Aéroport (Port-Bouët)', factor: 1.1, lat: 5.2614, lng: -3.9268, radiusKm: 4 },
-  { id: 'riviera-golf', name: 'Riviera Golf', factor: 1.15, lat: 5.337, lng: -3.974, radiusKm: 1.4 },
-  { id: 'deux-plateaux-vallon', name: 'Deux-Plateaux Vallon', factor: 1.1, lat: 5.3689, lng: -4.0004, radiusKm: 1.3 },
-  { id: 'cite-des-arts', name: 'Cocody Centre — Cité des Arts', factor: 1.08, lat: 5.3488, lng: -3.9962, radiusKm: 1.1 },
-  { id: 'cocody-danga', name: 'Cocody Danga', factor: 1.1, lat: 5.3391, lng: -4.0011, radiusKm: 1.0 },
-  { id: 'riviera-beverly-hills', name: 'Riviera Beverly Hills', factor: 1.18, lat: 5.351, lng: -3.9546, radiusKm: 1.0 },
-  { id: 'marcory-zone4', name: 'Marcory Zone 4', factor: 1.08, lat: 5.2942, lng: -3.9846, radiusKm: 1.6 },
+  { id: 'treichville', name: 'Treichville', factor: 1.0, lat: 5.2925, lng: -4.0027, radiusKm: 2.5 },
+  { id: 'adjame', name: 'Adjamé', factor: 1.0, lat: 5.3644, lng: -4.0225, radiusKm: 2.5 },
+  { id: 'yopougon', name: 'Yopougon', factor: 1.0, lat: 5.3456, lng: -4.0864, radiusKm: 6 },
+  { id: 'abobo', name: 'Abobo', factor: 1.0, lat: 5.4204, lng: -4.0159, radiusKm: 6 },
+  { id: 'aeroport', name: 'Aéroport (Port-Bouët)', factor: 1.0, lat: 5.2614, lng: -3.9268, radiusKm: 4 },
+  { id: 'riviera-golf', name: 'Riviera Golf', factor: 1.0, lat: 5.337, lng: -3.974, radiusKm: 1.4 },
+  { id: 'deux-plateaux-vallon', name: 'Deux-Plateaux Vallon', factor: 1.0, lat: 5.3689, lng: -4.0004, radiusKm: 1.3 },
+  { id: 'cite-des-arts', name: 'Cocody Centre — Cité des Arts', factor: 1.0, lat: 5.3488, lng: -3.9962, radiusKm: 1.1 },
+  { id: 'cocody-danga', name: 'Cocody Danga', factor: 1.0, lat: 5.3391, lng: -4.0011, radiusKm: 1.0 },
+  { id: 'riviera-beverly-hills', name: 'Riviera Beverly Hills', factor: 1.0, lat: 5.351, lng: -3.9546, radiusKm: 1.0 },
+  { id: 'marcory-zone4', name: 'Marcory Zone 4', factor: 1.0, lat: 5.2942, lng: -3.9846, radiusKm: 1.6 },
 ];
 
 /** Densité des communes, pôles et villes (ALL_ZONES du serveur) : `[id, lat, lng, densité]`. */
