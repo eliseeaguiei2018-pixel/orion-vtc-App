@@ -303,8 +303,8 @@ strong, b { font-weight: 500; }
 .v-carte-commandes button:active { transform: scale(0.9); transition-duration: 0.12s; }
 /* Sous la carte satellite, la feuille et les coins arrondis laissent voir du noir. */
 .carte-google, .screen.choix-carte:has(.choix-carte-google), [data-theme='dark'] .carte-google { --sol-google: #0b0b0c; background: #0b0b0c; }
-/* Tons de la carte satellite : verts éteints, gris froids, un léger voile sombre en haut. */
-.carte-hote, .carte-ml, .orion-leaflet, .choix-carte-ml { filter: saturate(0.62) contrast(1.06) brightness(0.86); }
+/* La carte satellite garde ses couleurs vives (verts, lagune, toits) : juste un peu de contraste. */
+.carte-hote, .carte-ml, .orion-leaflet, .choix-carte-ml { filter: saturate(1.08) contrast(1.05); }
 .carte-moi::before { background: rgba(61, 134, 245, 0.2); }
 .carte-moi span { background: #3d86f5; border-color: #0b0b0c; }
 /* Repère du véhicule : halo pointillé autour, comme le rayon d'un véhicule sélectionné. */
@@ -370,3 +370,148 @@ strong, b { font-weight: 500; }
 :root .dv-item-ico:has(.objet-ios) { background: none; border: 0; }
 :root .dv-hero { background: var(--surface); border: 1px solid var(--stroke); border-radius: 26px; }
 :root .dv-hero-kpi strong { font: 300 24px/1.1 var(--font-display); }
+
+
+/* ==========================================================================================
+   STYLE VERRE v2 — la carte satellite en fond, le verre qui laisse voir, l'accueil et le suivi
+   plein-carte, les repères, les commandes rondes. (Référence : console de supervision de nuit.)
+   ========================================================================================== */
+
+/* ---------------------------------------------------------------- Le fond : Abidjan vue du ciel, floutée */
+/* Les écrans sans carte posent leurs cartes de verre sur une vue satellite sombre et floutée
+   d'Abidjan : le verre a enfin quelque chose à laisser voir. */
+:root, :root[data-theme='dark'], :root:not([data-theme='light']) {
+  --fond-verre: url('/rendus/verre/fond-abidjan.webp');
+  --verre: rgba(20, 22, 22, 0.52);
+  --verre-dense: rgba(14, 15, 16, 0.78);
+  --verre-plein: rgba(22, 24, 24, 0.72);
+  --surface: rgba(24, 26, 26, 0.62); --surface-2: rgba(34, 36, 36, 0.7);
+  --sheet-grad: rgba(16, 17, 18, 0.74); --toast-bg: rgba(24, 25, 27, 0.8);
+}
+html, body { background: #0b0b0c; }
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: #0b0b0c var(--fond-verre) center / cover no-repeat;
+}
+:root .hub, :root .page, :root .hub .hub-hero, :root .hub .page-body, :root .screen, :root .dv-page, :root .dv-app, :root .phone, :root .app { background: transparent; }
+:root .screen.v-accueil, :root .screen.v-suivi { background: #0b0b0c; }
+/* Les panneaux laissent passer le fond : verre fumé plutôt que graphite plein. */
+:root .card, :root .veh, :root .opt, :root .plan-card, :root .palier, :root .compte-carte, :root .perk, :root .svc-card, :root .dv-stat, :root .dv-go-card, :root .dv-item, :root .dv-banner,
+:root .cl-arrivee, :root .cl-info, :root .cl-arret-cours, :root .cl-arret-liste, :root .route-option, :root .menu-groupe, :root .list-row.list-btn, :root .hub-body .list-row.list-btn, :root .dv-hero, :root .dv-go,
+:root .field, :root .dv-input, :root .otp-box {
+  background: var(--verre-plein); border-color: var(--verre-bord);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+:root .veh.active, :root .opt.active, :root .plan-card.actif, :root .palier.actif, :root .route-option.active { background: rgba(255, 255, 255, 0.12); }
+.tuile-fond, :root .tuile-fond, :root:not([data-theme='light']) .tuile-fond, .tuile.ronde .tuile-fond, :root:not([data-theme='light']) .tuile.ronde .tuile-fond {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.02) 60%), var(--verre-plein);
+  border: 1px solid var(--verre-bord);
+}
+/* Les objets 3D retrouvent leurs matières (plus de désaturation) : la couleur vit dans les objets, pas dans le chrome. */
+:root .tuile-fond .objet, :root .tuile-fond .vehicule { filter: none; }
+
+/* ---------------------------------------------------------------- La carte : repères, halo, commandes */
+.carte-hote, .carte-ml, .orion-leaflet, .choix-carte-ml { filter: saturate(1.1) contrast(1.05); }
+/* Départ : un disque de verre avec la flèche de cap, cerné d'un halo pointillé qui tourne. */
+:root .carte-depart { position: relative; width: 44px; height: 44px; display: grid; place-items: center; }
+:root .carte-depart::before { content: ''; position: absolute; inset: -34px; border-radius: 50%; border: 1.5px dashed rgba(255, 255, 255, 0.75); animation: v-halo 14s linear infinite; }
+:root .carte-depart span {
+  width: 40px; height: 40px; border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 50%; animation: none;
+  background: rgba(190, 200, 200, 0.42); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 10px 24px -10px rgba(0, 0, 0, 0.9);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  -webkit-mask: none; display: grid; place-items: center;
+}
+:root .carte-depart span::after { content: ''; width: 14px; height: 14px; background: #ffffff; clip-path: polygon(50% 0, 100% 100%, 50% 74%, 0 100%); }
+/* Arrivée : un disque blanc plein, le drapeau noir. */
+:root .carte-arrivee span { width: 30px; height: 30px; border-radius: 50%; transform: none; background: #ffffff; border: 2px solid rgba(0, 0, 0, 0.5); box-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.9); }
+:root .carte-arrivee span::after { inset: 9px; border-radius: 2px; background: #0b0b0c; }
+:root .carte-arret { background: #ffffff; color: #0b0b0c; border-color: rgba(0, 0, 0, 0.5); }
+/* Le véhicule suivi : halo pointillé blanc, pas de pastille de couleur. */
+:root .carte-vehicule .halo { inset: -22px; background: transparent; border: 1.5px dashed rgba(255, 255, 255, 0.7); animation: v-halo 12s linear infinite; }
+:root .carte-vehicule.alerte .halo { border-color: rgba(255, 64, 54, 0.85); }
+/* Repère d'alerte : disque de verre teinté de rouge, triangle rouge, halo pointillé rouge. */
+.v-repere-alerte { position: relative; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 64, 54, 0.32); border: 1px solid rgba(255, 120, 110, 0.6); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 10px 24px -10px rgba(0, 0, 0, 0.9); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.v-repere-alerte::before { content: ''; position: absolute; inset: -30px; border-radius: 50%; border: 1.5px dashed rgba(255, 64, 54, 0.85); animation: v-halo 10s linear infinite; }
+.v-repere-alerte::after { content: ''; width: 16px; height: 14px; background: #ff4036; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+:root .carte-moi span { background: #ffffff; border-color: #0b0b0c; }
+:root .carte-moi::before { background: rgba(255, 255, 255, 0.16); }
+/* La mention du fond de carte : discrète, en bas. */
+:root .carte-reelle .maplibregl-ctrl-top-left { top: auto; bottom: calc(96px + env(safe-area-inset-bottom)); }
+/* Commandes rondes : une rangée sous la barre du haut, de bord à bord. */
+.v-carte-commandes { top: calc(max(18px, env(safe-area-inset-top)) + 70px); inset-inline: 12px; justify-content: space-between; gap: 6px; }
+.v-carte-commandes button { width: 44px; height: 44px; background: rgba(40, 46, 44, 0.5); border-color: rgba(255, 255, 255, 0.2); }
+.v-carte-commandes button:disabled { opacity: 0.45; }
+@media (max-width: 360px) { .v-carte-commandes button { width: 40px; height: 40px; } }
+
+/* ---------------------------------------------------------------- Accueil plein-carte */
+.v-accueil { overflow: hidden; }
+.v-accueil .map-wrap { inset: 0; }
+.v-accueil-haut {
+  position: absolute; z-index: 30; inset-inline: 14px; top: max(14px, env(safe-area-inset-top));
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; pointer-events: none;
+}
+.v-accueil-haut > * { pointer-events: auto; }
+.v-accueil-haut .logo-app { width: 42px; height: 42px; filter: grayscale(1) brightness(1.3) contrast(1.1) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.7)); }
+.v-accueil-droite { display: flex; align-items: center; gap: 8px; }
+.v-pilule-service, .v-cloche {
+  display: inline-flex; align-items: center; gap: 8px; height: 48px; border-radius: 999px; padding: 0 16px; border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(40, 46, 44, 0.5); color: var(--text); font: 400 15px/1 var(--font-body); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
+  box-shadow: var(--verre-reflet); cursor: pointer; transition: transform 0.4s var(--ease-ressort);
+}
+.v-pilule-service:active, .v-cloche:active { transform: scale(0.95); transition-duration: 0.12s; }
+.v-pilule-service svg, .v-cloche svg { stroke-width: 1.5; }
+.v-pilule-service .objet { width: 26px; height: 26px; }
+.v-cloche { width: 48px; padding: 0; justify-content: center; position: relative; }
+.v-cloche b { position: absolute; top: -4px; inset-inline-end: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--v-rouge); color: #fff; font: 500 11px/20px var(--font-body); text-align: center; }
+.v-menu-services { position: absolute; z-index: 40; top: calc(max(14px, env(safe-area-inset-top)) + 56px); inset-inline-end: 14px; min-width: 210px; padding: 6px; border-radius: 22px; display: flex; flex-direction: column; gap: 2px; animation: v-pop 0.3s var(--ease-out); }
+.v-menu-services button { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 0; border-radius: 16px; background: transparent; color: var(--text); font: 400 15px/1.2 var(--font-body); cursor: pointer; text-align: start; }
+.v-menu-services button:active, .v-menu-services button.on { background: rgba(255, 255, 255, 0.1); }
+.v-menu-services button .objet { width: 30px; height: 30px; }
+.v-menu-voile { position: absolute; inset: 0; z-index: 35; }
+@keyframes v-pop { from { opacity: 0; transform: translateY(-6px) scale(0.98); } to { opacity: 1; transform: none; } }
+.v-accueil-bas {
+  position: absolute; z-index: 30; inset-inline: 12px; bottom: calc(92px + env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; gap: 10px;
+}
+.v-recherche { padding: 12px 12px 10px; border-radius: 26px; display: flex; flex-direction: column; gap: 10px; }
+.v-recherche-ligne { display: flex; gap: 8px; align-items: center; }
+.v-recherche-champ { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.08); color: var(--text); font: 300 17px/1 var(--font-body); cursor: pointer; text-align: start; }
+.v-recherche-champ svg { stroke-width: 1.5; flex: none; }
+.v-recherche-champ span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v-recherche-rond { flex: none; width: 52px; height: 52px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.08); color: var(--text); display: grid; place-items: center; cursor: pointer; }
+.v-recherche-rond svg { stroke-width: 1.5; }
+.v-recherche-rond.plein { background: #ffffff; color: #0b0b0c; border-color: #ffffff; }
+.v-services { display: flex; gap: 6px; justify-content: space-between; }
+.v-service { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; border: 0; background: transparent; color: var(--text); font: 400 11.5px/1.15 var(--font-body); cursor: pointer; padding: 0; transition: transform 0.4s var(--ease-ressort); }
+.v-service:active { transform: scale(0.94); transition-duration: 0.12s; }
+.v-service-disque { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12); overflow: hidden; }
+.v-service-disque .objet, .v-service-disque .vehicule { width: 40px; height: 40px; }
+.v-service.off { opacity: 0.45; }
+.v-service span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.v-lieux { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -12px; padding: 0 12px; }
+.v-lieux::-webkit-scrollbar { display: none; }
+.v-lieu { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px 0 8px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(30, 34, 33, 0.55); color: var(--text); font: 400 13px/1 var(--font-body); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); cursor: pointer; max-width: 70vw; }
+.v-lieu .objet { width: 26px; height: 26px; }
+.v-lieu span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v-lieu small { color: var(--text-dim); }
+.v-accueil-avis { padding: 10px 14px; border-radius: 18px; display: flex; gap: 10px; align-items: center; font: 400 13px/1.3 var(--font-body); }
+.v-accueil-avis strong { font-weight: 500; }
+.v-accueil-avis svg { flex: none; stroke-width: 1.5; }
+/* Le test temps réel : une étiquette discrète sous le logo. */
+.v-accueil .test-reel-badge { position: absolute; top: 48px; left: 0; }
+
+/* ---------------------------------------------------------------- Suivi de course plein-carte */
+.v-suivi .topbar { background: transparent; }
+.v-suivi .sos { top: calc(max(18px, env(safe-area-inset-top)) + 126px); }
+.v-flottant {
+  position: absolute; z-index: 24; inset-inline: 12px; bottom: calc(14px + env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; gap: 10px; max-height: calc(100% - 200px); overflow-y: auto; scrollbar-width: none;
+}
+.v-flottant::-webkit-scrollbar { display: none; }
+.v-flottant .v-camera { width: 78%; margin: 0; }
+.v-flottant .v-pod { margin: 0; }
+.v-detail-bouton { align-self: center; height: 40px; padding: 0 18px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(30, 34, 33, 0.6); color: var(--text); font: 400 14px/1 var(--font-body); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.v-detail-bouton svg { stroke-width: 1.6; }
+:root .v-suivi .sheet.v-cachee { transform: translateY(110%); opacity: 0; pointer-events: none; transition: transform 0.45s var(--ease-out), opacity 0.3s; }
+:root .v-suivi .sheet { transition: transform 0.45s var(--ease-out), opacity 0.3s; max-height: 72%; overflow-y: auto; }
+:root .v-suivi .sheet .grabber { cursor: pointer; }

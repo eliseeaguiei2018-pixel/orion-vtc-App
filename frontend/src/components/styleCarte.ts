@@ -40,20 +40,24 @@ const CLAIR: Palette = {
 };
 
 /**
- * STYLE VERRE (2.8) : la carte d'une salle de contrôle de nuit. Terres vert-gris éteintes,
- * lagune presque noire, bâtiments en volume (extrusion) dès qu'on s'approche, relief ombré
- * (tuiles d'altitude ouvertes) ; les grands axes sont des traits blancs fins, les rues de
- * quartier des traits gris. Les tracés de l'app (itinéraire, approche) se dessinent en blanc.
+ * STYLE VERRE (2.8) : la carte d'une salle de contrôle vue du ciel. Imagerie SATELLITE vive
+ * (verts de la végétation, lagune sombre, toits), relief en 3D (tuiles d'altitude ouvertes),
+ * bâtiments en volume dès qu'on s'approche ; par-dessus, la voirie en traits blancs fins et les
+ * noms en blanc cerné de noir. Les tracés de l'app (itinéraire, approche) se dessinent en blanc,
+ * en orange et rouge quand ça bouchonne.
  */
 const VERRE: Palette = {
-  fond: '#1a211d', residentiel: '#1e2621', parc: '#223527', eau: '#0a1216', batiment: '#262b2d', batimentBord: '#30363a',
-  mineure: '#2c3034', mineureBord: '#121416', secondaire: '#454a50', secondaireBord: '#121416',
-  principale: '#9ea3ab', principaleBord: '#15171a', autoroute: '#d9dce1', autorouteBord: '#15171a',
-  pontBord: '#f3f4f6', chantier: '#8a8f99', texte: '#9ea3ad', texteFort: '#f0f1f4', halo: '#111315', texteEau: '#5f8ea6',
-  lieux: { manger: '#d8a06a', commerce: '#8fb3e0', culte: '#b9a8e8', sante: '#e89a9a', ecole: '#d1b08a', argent: '#7fc9bf', hotel: '#e0a2c0', loisirs: '#9ccfa9', transport: '#a9b3bf', bureau: '#b9c3d6' },
+  fond: '#0b0b0c', residentiel: 'rgba(0, 0, 0, 0)', parc: 'rgba(0, 0, 0, 0)', eau: 'rgba(4, 12, 18, 0.35)', batiment: '#9aa09c', batimentBord: '#c9cec9',
+  mineure: 'rgba(255, 255, 255, 0.30)', mineureBord: 'rgba(0, 0, 0, 0.30)', secondaire: 'rgba(255, 255, 255, 0.52)', secondaireBord: 'rgba(0, 0, 0, 0.38)',
+  principale: 'rgba(255, 255, 255, 0.82)', principaleBord: 'rgba(0, 0, 0, 0.45)', autoroute: '#ffffff', autorouteBord: 'rgba(0, 0, 0, 0.5)',
+  pontBord: '#ffffff', chantier: '#d4d7dc', texte: '#eceef1', texteFort: '#ffffff', halo: 'rgba(0, 0, 0, 0.78)', texteEau: '#b6d6e6',
+  lieux: { manger: '#ffc48a', commerce: '#aacdf7', culte: '#d2c6ff', sante: '#ffb3b3', ecole: '#ecd0a8', argent: '#9ee6dc', hotel: '#f5bcd6', loisirs: '#b9e8c3', transport: '#c8d2dc', bureau: '#d0d9ea' },
 };
-/** Tuiles d'altitude ouvertes (Mapzen Terrain Tiles, AWS Open Data) : relief ombré du Style Verre. */
+/** Tuiles d'altitude ouvertes (Mapzen Terrain Tiles, AWS Open Data) : relief 3D et ombrage du Style Verre. */
 export const RELIEF_TUILES = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+/** Imagerie satellite (Esri World Imagery) : le fond du Style Verre. Attribution portée par la carte. */
+export const SATELLITE_TUILES = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+export const SATELLITE_ATTRIBUTION = 'Imagerie © Esri, Maxar, Earthstar Geographics';
 
 let finesse = 1;
 const largeur = (base: number, z18: number): ExpressionSpecification =>
@@ -81,8 +85,8 @@ export function styleOrion(mode: ModeCarte, cfg: VectorConfig): StyleSpecificati
   const police = (nom: string) => (cfg.policesLocales ? nom.replace(/ /g, '') : nom);
   const P = mode === 'light' ? CLAIR : mode === 'verre' ? VERRE : SOMBRE;
   const verre = mode === 'verre';
-  // Style Verre : une voirie plus fine, des traits plutôt que des rubans.
-  finesse = verre ? 0.62 : 1;
+  // Style Verre : une voirie plus fine, des traits plutôt que des rubans, posés sur le satellite.
+  finesse = verre ? 0.5 : 1;
   const routes = (_n: string, filtre: ExpressionSpecification, pont: boolean) => {
     const base: ExpressionSpecification = pont
       ? ['all', filtre, ['==', ['get', 'brunnel'], 'bridge']]
@@ -128,28 +132,37 @@ export function styleOrion(mode: ModeCarte, cfg: VectorConfig): StyleSpecificati
       ...(cfg.lieuxIndex ? { index: { type: 'geojson' as const, data: { type: 'FeatureCollection' as const, features: [] }, maxzoom: 16, buffer: 48 } } : {}),
       // Relief ombré (Style Verre) : altitudes ouvertes, encodage « terrarium ». Hors ligne, les
       // tuiles manquent et le relief ne se dessine pas : la carte reste entière.
-      ...(verre ? { relief: { type: 'raster-dem' as const, tiles: [RELIEF_TUILES], encoding: 'terrarium' as const, tileSize: 256, maxzoom: 14 } } : {}),
+      ...(verre ? {
+        relief: { type: 'raster-dem' as const, tiles: [RELIEF_TUILES], encoding: 'terrarium' as const, tileSize: 256, maxzoom: 14 },
+        satellite: { type: 'raster' as const, tiles: [SATELLITE_TUILES], tileSize: 256, maxzoom: 19, attribution: SATELLITE_ATTRIBUTION },
+      } : {}),
     },
+    // Style Verre : la carte se soulève avec le relief (vue en 3D quand elle est inclinée).
+    ...(verre ? { terrain: { source: 'relief', exaggeration: 1.15 } } : {}),
     layers: [
       { id: 'fond', type: 'background', paint: { 'background-color': P.fond } },
-      { id: 'residentiel', type: 'fill', source: 'osm', 'source-layer': 'landuse', filter: classe('residential', 'suburb', 'neighbourhood'), paint: { 'fill-color': P.residentiel } },
-      { id: 'parcs', type: 'fill', source: 'osm', 'source-layer': 'park', paint: { 'fill-color': P.parc } },
-      { id: 'vegetation', type: 'fill', source: 'osm', 'source-layer': 'landcover', filter: classe('wood', 'grass', 'farmland', 'wetland'), paint: { 'fill-color': P.parc, 'fill-opacity': 0.7 } },
+      // Imagerie satellite vive : un peu plus de contraste et de saturation, les ombres gardent leur profondeur.
+      ...(verre ? [{ id: 'satellite', type: 'raster' as const, source: 'satellite', paint: { 'raster-saturation': 0.12, 'raster-contrast': 0.08, 'raster-brightness-max': 0.96, 'raster-fade-duration': 200 } }] : []),
+      ...(verre ? [] : [
+        { id: 'residentiel', type: 'fill' as const, source: 'osm', 'source-layer': 'landuse', filter: classe('residential', 'suburb', 'neighbourhood'), paint: { 'fill-color': P.residentiel } },
+        { id: 'parcs', type: 'fill' as const, source: 'osm', 'source-layer': 'park', paint: { 'fill-color': P.parc } },
+        { id: 'vegetation', type: 'fill' as const, source: 'osm', 'source-layer': 'landcover', filter: classe('wood', 'grass', 'farmland', 'wetland'), paint: { 'fill-color': P.parc, 'fill-opacity': 0.7 } },
+      ]),
       { id: 'eau', type: 'fill', source: 'osm', 'source-layer': 'water', paint: { 'fill-color': P.eau } },
       { id: 'cours-eau', type: 'line', source: 'osm', 'source-layer': 'waterway', paint: { 'line-color': P.eau, 'line-width': largeur(1.4, 8) } },
       ...(verre ? [{
         id: 'relief', type: 'hillshade' as const, source: 'relief', maxzoom: 15,
-        paint: { 'hillshade-exaggeration': 0.32, 'hillshade-shadow-color': '#050607', 'hillshade-highlight-color': '#3c4a40', 'hillshade-accent-color': '#101412' },
+        paint: { 'hillshade-exaggeration': 0.22, 'hillshade-shadow-color': '#000000', 'hillshade-highlight-color': '#ffffff', 'hillshade-accent-color': '#000000' },
       }] : []),
       verre
         ? {
           // Bâtiments en volume : la ville se lit en relief quand on s'approche, comme sur une maquette.
-          id: 'batiments', type: 'fill-extrusion' as const, source: 'osm', 'source-layer': 'building', minzoom: 14,
+          id: 'batiments', type: 'fill-extrusion' as const, source: 'osm', 'source-layer': 'building', minzoom: 15,
           paint: {
             'fill-extrusion-color': P.batiment,
-            'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 14, 0, 15.5, ['coalesce', ['get', 'render_height'], 6]] as ExpressionSpecification,
+            'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 15, 0, 16.2, ['coalesce', ['get', 'render_height'], 6]] as ExpressionSpecification,
             'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0] as ExpressionSpecification,
-            'fill-extrusion-opacity': 0.92,
+            'fill-extrusion-opacity': 0.55,
           },
         }
         : {

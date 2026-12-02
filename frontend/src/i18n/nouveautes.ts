@@ -3142,6 +3142,9 @@ const TEXTES: Record<string, Huit> = {
   pod_sur_place: ["Sur place", "Arrived", "En el lugar", "Sul posto", "Vor Ort", "في المكان", "已到达", "На месте"],
   pod_en_course: ["En course", "In progress", "En curso", "In corso", "In Fahrt", "في الرحلة", "行程中", "В поездке"],
   pod_terminee: ["Terminée", "Completed", "Terminada", "Terminata", "Beendet", "منتهية", "已完成", "Завершена"],
+  cam_titre: ["Caméra de bord", "Dashcam", "Cámara de a bordo", "Dashcam", "Dashcam", "كاميرا القيادة", "行车记录仪", "Видеорегистратор"],
+  v_details: ["Détails de la course", "Ride details", "Detalles del viaje", "Dettagli della corsa", "Fahrtdetails", "تفاصيل الرحلة", "行程详情", "Детали поездки"],
+  v_reduire: ["Réduire", "Collapse", "Reducir", "Riduci", "Einklappen", "تصغير", "收起", "Свернуть"],
   /* ------------------------------ Apparence 2.8 : dessin de l'app ------------------------------ */
   style_choix_titre: ["Dessin de l’application", "App design", "Diseño de la aplicación", "Disegno dell’app", "Design der App", "تصميم التطبيق", "应用设计", "Дизайн приложения"],
   style_choix_detail: [

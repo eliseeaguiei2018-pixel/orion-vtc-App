@@ -4,6 +4,8 @@ import type { LatLng } from '../types';
 import type { VehiculeProche } from '../api';
 import { useTheme } from '../theme';
 import { estVerre } from '../styleApp';
+import { tonTrafic } from './CarteReelle';
+import { enregistrerCarte } from './carteCommandes';
 import { itineraire, type ItineraireRoute } from '../api';
 import { itineraireGoogle } from '../itineraireGoogle';
 import { nomVoitureDessus, rendu } from './Vehicules';
@@ -46,6 +48,8 @@ interface Props {
   /** ORION Pro hors course : zones à forte demande et sièges ORION (touchables). */
   zones?: ZoneCarte[];
   onZone?: (id: string) => void;
+  /** Trafic du devis : en Style Verre, tracé orange (ralenti) ou rouge (bouchon). */
+  trafic?: string | null;
 }
 
 interface Repere { placer: (p: LatLng, angle?: number) => void; retirer: () => void }
@@ -237,7 +241,7 @@ export function GoogleIndisponible() {
   );
 }
 
-export function CarteGoogle({ origin, destination, stops = [], car, vehicle = 'car', approche = false, moi, trace, peages, basCouvert = 0.46, voisins, onEchec, zones, onZone }: Props) {
+export function CarteGoogle({ origin, destination, stops = [], car, vehicle = 'car', approche = false, moi, trace, peages, basCouvert = 0.46, voisins, onEchec, zones, onZone, trafic }: Props) {
   const { resolved, accent, style } = useTheme();
   const verre = style === 'verre';
   const { t, lang } = useI18n();
@@ -290,9 +294,19 @@ export function CarteGoogle({ origin, destination, stops = [], car, vehicle = 'c
       g.event.addListenerOnce(m, 'tilesloaded', () => fermerAvisSansCle(hote));
       // Les surcouches ont besoin de la projection : elle arrive au premier « idle ».
       g.event.addListenerOnce(m, 'idle', () => { if (!annule) setPrete(true); });
+      // Style Verre : les disques de verre (zoom, nord, vue 3D, position) pilotent cette carte.
+      if (verre) {
+        enregistrerCarte({
+          zoomer: (d) => m.setZoom((m.getZoom() ?? 14) + d),
+          recentrer: () => { const p = derniere.current?.pos ?? origin; m.panTo(p); if ((m.getZoom() ?? 0) < 15) m.setZoom(15); },
+          nord: () => m.setHeading?.(0),
+          basculerVue: () => m.setTilt?.((m.getTilt?.() ?? 0) > 0 ? 0 : 45),
+        });
+      }
     }).catch(() => { if (!annule) echec.current(); });
     return () => {
       annule = true;
+      if (verre) enregistrerCarte(null);
       const R = reperes.current;
       [R.depart, R.arrivee, R.vehicule, R.moi, ...R.arrets].forEach((x) => x?.retirer());
       flotte.current.forEach((v) => v.repere.retirer());
@@ -384,7 +398,7 @@ export function CarteGoogle({ origin, destination, stops = [], car, vehicle = 'c
     L.trajet ??= new g.Polyline({ map: m, clickable: false, strokeOpacity: 1, strokeWeight: 6, zIndex: 2 });
     L.approche ??= new g.Polyline({ map: m, clickable: false, strokeOpacity: 0, zIndex: 2 });
     // Style Verre : le trajet est un trait blanc, l'approche un pointillé blanc (comme sur un plan de salle de contrôle).
-    L.trajet.setOptions({ strokeColor: verre ? '#ffffff' : couleur('--green-bright', '#00b85c') });
+    L.trajet.setOptions({ strokeColor: verre ? ({ blanc: '#ffffff', orange: '#e8893a', rouge: '#ff4036' })[tonTrafic(trafic)] : couleur('--green-bright', '#00b85c') });
     L.approche.setOptions({ icons: [{ icon: { path: 'M 0,-1 0,1', strokeOpacity: 1, strokeColor: verre ? '#ffffff' : couleur('--green', '#00843d'), scale: 3 }, offset: '0', repeat: '13px' }] });
     L.bord.setPath(geo); L.trajet.setPath(geo);
     L.approche.setPath(routeApproche ?? []);

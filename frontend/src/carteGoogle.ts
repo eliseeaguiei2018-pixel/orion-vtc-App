@@ -131,6 +131,8 @@ export interface GMap {
   fitBounds(b: unknown, padding?: number | { top: number; bottom: number; left: number; right: number }): void;
   getProjection(): GProjection | undefined; getDiv(): HTMLElement; setOptions(o: Record<string, unknown>): void;
   getBounds(): { getNorthEast(): GLatLng; getSouthWest(): GLatLng } | undefined;
+  /** Orientation et inclinaison (cartes vectorielles et satellite) : absentes sur une vieille version de l'API. */
+  setHeading?(h: number): void; setTilt?(t: number): void; getTilt?(): number | undefined;
 }
 export interface GPolyline { setPath(p: Array<{ lat: number; lng: number }>): void; setMap(m: GMap | null): void; setOptions(o: Record<string, unknown>): void }
 export interface GOverlayView {

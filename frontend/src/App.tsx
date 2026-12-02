@@ -12,6 +12,8 @@ import { LogoApp } from './components/Logo';
 import { LockScreen } from './components/Verrou';
 import { heureLocale, libelleQuand, programmerCourse } from './programmees';
 import { PodVehicule } from './components/PodVehicule';
+import { CommandesCarte } from './components/CommandesCarte';
+import { CarteCamera } from './components/Reconstitution';
 import { NavBas, ONGLETS, type Onglet } from './components/NavBas';
 import { ServicesScreen } from './components/ServicesScreen';
 import { GalerieVehicule } from './components/GalerieVehicule';
@@ -60,7 +62,7 @@ import { useTrajetTarif } from './tarifTrajet';
 import { alleger, optionRetenue, useItineraires, type ChoixItineraire, type Itineraires, type OptionItineraire } from './itinerairesPeage';
 import { ChoixRoute } from './components/ChoixRoute';
 import { appliquerGrillePrix, BAREME, dansDistrictAbidjan, distanceVol, minutesApproche } from './tarifServeur';
-import { useTheme } from './theme';
+import { useStyleSur, useTheme } from './theme';
 import { EnvoiColis, type CommandeColis } from './livraison/EnvoiColis';
 import { demarrerMisesAJour, signalerNouvelleVersion } from './miseAJour';
 import { AvisMiseAJour } from './AvisMiseAJour';
@@ -132,7 +134,7 @@ export function App() {
   const departAConfirmer = position.depart.source === 'defaut';
   // La carte Google se prépare pendant que le client regarde l'accueil : à l'ouverture de la
   // recherche elle est déjà là. Relancée quand la position GPS arrive, sans effet si elle existe.
-  const { resolved: themeResolu } = useTheme();
+  const { resolved: themeResolu, style: styleApp } = useTheme();
   useEffect(() => {
     if (!googleSeul()) return;
     const id = window.setTimeout(() => prechaufferCarte(themeResolu !== 'light', origin.location), 700);
@@ -1026,7 +1028,23 @@ export function App() {
             onAide={() => { setRetourService('home'); setScreen('help'); }}
             onQuitter={() => { reglerModeSimple(false); setSimple(false); showToast(t('simp_off')); }} />
         )}
-        {screen === 'home' && !simple && (
+        {screen === 'home' && !simple && styleApp === 'verre' && (
+          <AccueilVerre announce={announce} closed={closed} deliveryOff={deliveryOff} city={appConfig?.city ?? null}
+            depart={{ source: position.depart.source, nom: origin.name }} centre={origin.location} onLocaliser={position.localiser}
+            onPosition={() => ouvrirChoix('depart', 'home')}
+            onBoite={() => { if (messagerie.actif) { setRetourMessages('home'); setScreen('messages'); } else { setRetourService('home'); setScreen('settings'); } }}
+            onPlusTard={() => { if (guardOpen()) { setMode('ride'); setScheduled(true); ouvrirChoix('destination', 'home'); } }}
+            onHeure={() => { if (guardOpen()) { setMode('ride'); setDispo(null); if (position.etat === 'inconnue') position.localiser(); setScreen('dispo'); } }}
+            onSearch={() => { if (guardOpen()) { setMode('ride'); setScheduled(false); ouvrirChoix('destination', 'home'); } }}
+            onCourse={() => { if (guardOpen()) { setMode('ride'); setScheduled(false); ouvrirChoix('destination', 'home'); } }}
+            onDelivery={() => { if (guardOpen()) { setMode('delivery'); if (position.etat === 'inconnue') position.localiser(); setScreen('delivery'); } }}
+            onQuick={(p) => { if (guardOpen()) { setMode('ride'); if (position.etat === 'inconnue') position.localiser(); chooseDestination(p); } }}
+            onAjouterLieu={(quel) => ouvrirChoix(quel, 'home')}
+            onNav={(s) => { if (s === 'profile') setRetourProfil('home'); setRetourService('home'); setScreen(s); }}
+            nonLus={messagerie.actif ? messagerie.nonLus : 0}
+            onSoon={setBientot} />
+        )}
+        {screen === 'home' && !simple && styleApp !== 'verre' && (
           <HomeScreen announce={announce} closed={closed} deliveryOff={deliveryOff} city={appConfig?.city ?? null}
             depart={{ source: position.depart.source, nom: origin.name }}
             onPosition={() => ouvrirChoix('depart', 'home')}
@@ -1840,6 +1858,96 @@ function AccueilSimple({ onSearch, onQuick, onAjouterLieu, onAide, onQuitter }: 
 
 /* ------------------------------- Home -------------------------------- */
 
+/**
+ * ACCUEIL PLEIN-CARTE (Style Verre) — la carte satellite d'Abidjan occupe tout l'écran, comme sur
+ * une console de supervision : le logo, la pilule du service et la cloche flottent en haut, la
+ * rangée de commandes rondes juste dessous ; la recherche, les six services (objets 3D dans des
+ * disques de verre) et les lieux du client sont posés en bas dans des cartes de verre fumé.
+ */
+function AccueilVerre({ announce, closed, deliveryOff, city, depart, centre, onLocaliser, onPosition, onBoite, onPlusTard, onHeure, onSearch, onCourse, onDelivery, onQuick, onAjouterLieu, onNav, onSoon, nonLus = 0 }:
+  Parameters<typeof HomeScreen>[0] & { centre: LatLng; onLocaliser: () => void }) {
+  const { t } = useI18n();
+  const [menu, setMenu] = useState(false);
+  const domicile = lieuEnregistre('home');
+  const bureau = lieuEnregistre('work');
+  const recents = [...lieuxRecents().slice(0, 3), ...LIEUX_POPULAIRES.filter((p) => p.kind === 'hub').slice(0, 1)];
+  const services: Array<{ id: string; label: string; off?: boolean; objet: React.ReactNode; onClick: () => void }> = [
+    { id: 'course', label: t('svc_course'), objet: <Voiture modele="berline" peinture="accent" largeur={44} accueil />, onClick: onCourse },
+    { id: 'livraison', label: t('svc_delivery'), objet: <Scooter largeur={40} accueil />, off: deliveryOff, onClick: () => (deliveryOff ? onSoon(t('svc_delivery')) : onDelivery()) },
+    { id: 'colis', label: t('svc_colis'), objet: <Objet nom="colis" taille={38} volume />, off: deliveryOff, onClick: () => (deliveryOff || closed ? onSoon(t('svc_colis')) : onDelivery()) },
+    { id: 'location', label: t('rent_entry'), objet: <Objet nom="location" taille={38} volume />, onClick: () => onNav('rental') },
+    { id: 'mariage', label: t('menu_wedding'), objet: <Objet nom="mariage" taille={38} volume />, onClick: () => onNav('wedding') },
+    { id: 'abonnement', label: t('menu_subscription'), objet: <Objet nom="abonnement" taille={38} volume />, onClick: () => onNav('subscription') },
+  ];
+  const libelleDepart = depart.source === 'gps' ? t('acc_position') : depart.source === 'manuel' ? depart.nom : t('acc_depart');
+  return (
+    <div className="screen v-accueil">
+      <OrionMap origin={centre} basCouvert={0.42} />
+      <header className="v-accueil-haut">
+        <LogoApp size={42} />
+        {TEMPS_REEL && <span className="test-reel-badge">Test temps réel</span>}
+        <div className="v-accueil-droite">
+          <button type="button" className="v-pilule-service" onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-haspopup="menu">
+            <Voiture modele="berline" peinture="accent" largeur={30} accueil /> {t('svc_course')} <IconChevronDown size={16} />
+          </button>
+          <button type="button" className="v-cloche" onClick={onBoite} aria-label={nonLus > 0 ? `${t('acc_boite')} · ${t('menu_messages_n', { n: nonLus })}` : t('acc_boite')}>
+            <IconBell size={20} />{nonLus > 0 && <b>{nonLus > 9 ? '9+' : nonLus}</b>}
+          </button>
+        </div>
+      </header>
+      {menu && (
+        <>
+          <div className="v-menu-voile" onClick={() => setMenu(false)} />
+          <div className="v-menu-services verre-carte" role="menu">
+            {services.map((s) => (
+              <button key={s.id} type="button" role="menuitem" className={s.id === 'course' ? 'on' : ''} onClick={() => { setMenu(false); s.onClick(); }}>{s.objet}{s.label}</button>
+            ))}
+          </div>
+        </>
+      )}
+      <CommandesCarte onItineraire={onSearch} onBouclier={() => onNav('assurance')} onPosition={onLocaliser}
+        libelles={{ itineraire: t('acc_ou'), bouclier: t('menu_insurance'), position: t('acc_position') }} />
+      <div className="v-accueil-bas">
+        {closed && (
+          <div className="v-accueil-avis verre-carte" role="alert">
+            <IconClock size={18} /><span><strong>{t('closed_title')}</strong> · {city ? t('closed_body_city', { city }) : t('closed_body')}</span>
+          </div>
+        )}
+        {announce && (
+          <div className="v-accueil-avis verre-carte"><IconBell size={18} /><span><strong>{announce.title}</strong> · {announce.body}</span></div>
+        )}
+        <div className="v-recherche verre-carte">
+          <div className="v-recherche-ligne">
+            <button type="button" className="v-recherche-champ" onClick={onSearch}><IconSearch size={20} /><span>{t('acc_ou')}</span></button>
+            <button type="button" className="v-recherche-rond" onClick={onHeure} aria-label={t('mad_titre')} title={t('mad_titre')}><IconSablier size={19} /></button>
+            <button type="button" className="v-recherche-rond plein" onClick={onPlusTard} aria-label={t('acc_plus_tard')} title={t('acc_plus_tard')}><IconCalendar size={18} /></button>
+          </div>
+          <div className="v-services">
+            {services.map((s) => (
+              <button key={s.id} type="button" className={`v-service${s.off || closed ? ' off' : ''}`} onClick={s.onClick}>
+                <span className="v-service-disque">{s.objet}</span><span>{s.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="v-lieux">
+          <button type="button" className="v-lieu" onClick={onPosition} aria-label={`${t('conf_departure')} · ${libelleDepart}`}>
+            <Objet nom="lieu" taille={26} /><span>{libelleDepart}</span><IconChevronDown size={14} />
+          </button>
+          {([['domicile', domicile], ['bureau', bureau]] as const).map(([quel, lieu]) => (
+            <button key={quel} type="button" className="v-lieu" onClick={() => (lieu ? onQuick(lieu) : onAjouterLieu(quel))}>
+              <Objet nom={quel} taille={26} /><span>{t(quel === 'domicile' ? 'lieu_domicile' : 'lieu_bureau')}{lieu && <small> · {lieu.area || lieu.name}</small>}</span>
+            </button>
+          ))}
+          {recents.map((p) => (
+            <button key={p.id} type="button" className="v-lieu" onClick={() => onQuick(p)}>{iconeLieu(p)}<span>{p.name}<small> · {p.area}</small></span></button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function HomeScreen({ announce, closed, deliveryOff, city, depart, onPosition, onBoite, onPlusTard, onHeure, onSearch, onCourse, onDelivery, onQuick, onAjouterLieu, onNav, onSoon, nonLus = 0 }: {
   /** Enregistrer le domicile ou le bureau du client. */
   onAjouterLieu: (quel: 'domicile' | 'bureau') => void;
@@ -2526,6 +2634,10 @@ function TrackingScreen({ origin, destination, driver, tier, phase, mode = 'ride
   // Course en direct avec le chauffeur : chat, appel par internet, arrêts facturés, réponses à l'arrivée.
   const direct = useCourseLive({ rideId, moi: 'client', jeton: jetonClient, actif: live && Boolean(rideId) && phase !== 'completed', nomAutre: driver.name });
   const del = mode === 'delivery';
+  // Style Verre : caméra de bord et pod flottent sur la carte ; la feuille des détails se replie.
+  const verre = useStyleSur() === 'verre';
+  const [detail, setDetail] = useState(false);
+  const heureCourse = useMemo(() => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), []);
   // Course en arrière-plan : le chauffeur appelle par internet → retour à l'écran de la course pour décrocher.
   const appelEntrant = direct.appel?.etat === 'sonne' && direct.appel.de !== 'client';
   useEffect(() => { if (!visible && appelEntrant) onAttention?.(); }, [visible, appelEntrant, onAttention]);
@@ -2649,12 +2761,29 @@ function TrackingScreen({ origin, destination, driver, tier, phase, mode = 'ride
   const eta = phase === 'inprogress' ? `${t('track_dest')} · ${destination.name}` : (del ? t('del_meeting') : t('track_meeting'));
 
   return (
-    <div className="screen">
-      <OrionMap origin={origin.location} destination={destination.location} stops={stops.map((s) => s.location)} car={carPos} vehicle={del && !enVoiture ? 'moto' : 'car'} approche={phase === 'enroute'} />
+    <div className={`screen${verre ? ' v-suivi' : ''}`}>
+      <OrionMap origin={origin.location} destination={destination.location} stops={stops.map((s) => s.location)} car={carPos} vehicle={del && !enVoiture ? 'moto' : 'car'} approche={phase === 'enroute'} trafic={trafic} />
       <TopBar onBack={onReduire} title={t('track_title')} right={messages ? <BoutonMessages nonLus={messages.nonLus} onClick={messages.ouvrir} /> : undefined} />
       <button className="sos" onClick={onSos} aria-label="SOS">SOS</button>
+      {verre && <CommandesCarte onItineraire={onAjouterArret} onBouclier={onSos} libelles={{ itineraire: t('arr_ajouter'), bouclier: 'SOS' }} />}
       <div style={{ flex: 1 }} />
-      <Sheet>
+      {verre && (
+        <div className="v-flottant">
+          {/* Caméra de bord : la scène 3D du véhicule, comme la « Live Webcam » de la console de référence. */}
+          <CarteCamera titre={t('cam_titre')} sousTitre={phase === 'inprogress' ? destination.name : origin.name} type="rien"
+            vehicule={del && !enVoiture ? 'scooter' : 'berline'} legende={`${driver.name.split(' ')[0]} · ${heureCourse}`} hauteur={140} />
+          <PodVehicule
+            titre={driver.car || tier.cars[0] || 'ORION'} hash={driver.plate} sousTitre={driver.matricule} vehicule={del && !enVoiture ? 'scooter' : 'berline'}
+            badge={rideId ? { lettre: del ? 'L' : 'C', numero: rideId.replace(/[^a-z0-9]/gi, '').slice(-5).toUpperCase() } : undefined}
+            etat={phase === 'completed' ? { libelle: t('pod_terminee'), ton: 'ok' } : phase === 'inprogress' ? { libelle: t('pod_en_course'), ton: 'bleu' } : phase === 'arrived' ? { libelle: t('pod_sur_place'), ton: 'ok' } : { libelle: t('pod_en_route'), ton: 'neutre' }}
+            gps={Boolean(carPos)} reseau={direct.actif || isLiveBackend()}
+          />
+          <button type="button" className="v-detail-bouton" onClick={() => setDetail((d) => !d)} aria-expanded={detail}>
+            {detail ? t('v_reduire') : t('v_details')} <IconChevronDown size={16} />
+          </button>
+        </div>
+      )}
+      <Sheet classe={verre && !detail ? 'v-cachee' : ''} onGrabber={verre ? () => setDetail(false) : undefined}>
         <div className="row between" style={{ marginBottom: 12 }}>
           <span className="badge green"><IconShield size={13} /> {banner}</span>
           <span className="faint" style={{ fontSize: 12 }}>{eta}</span>
@@ -2715,12 +2844,6 @@ function TrackingScreen({ origin, destination, driver, tier, phase, mode = 'ride
         {arretPropose && direct.actif && (
           <AjoutArretClient live={direct} lieu={{ nom: arretPropose.name, lat: arretPropose.location.lat, lng: arretPropose.location.lng }} onFini={(ok) => onArretTraite?.(ok ? arretPropose : null)} />
         )}
-        {/* Style Verre : la fiche télémétrie du véhicule — plan filaire, état de la course, liaisons. */}
-        <PodVehicule
-          titre={driver.car || tier.cars[0] || 'ORION'} sousTitre={<>{driver.plate} · {driver.matricule}</>} vehicule={del ? 'scooter' : 'berline'}
-          etat={phase === 'completed' ? { libelle: t('pod_terminee'), ton: 'ok' } : phase === 'inprogress' ? { libelle: t('pod_en_course'), ton: 'bleu' } : phase === 'arrived' ? { libelle: t('pod_sur_place'), ton: 'ok' } : { libelle: t('pod_en_route'), ton: 'neutre' }}
-          gps={Boolean(carPos)} reseau={direct.actif || isLiveBackend()}
-        />
         {/* Fiche chauffeur : photo, nom & prénom, note, matricule ORION */}
         <div className="card" style={{ padding: 14, marginBottom: 12 }}>
           <div className="row">
@@ -2752,8 +2875,6 @@ function TrackingScreen({ origin, destination, driver, tier, phase, mode = 'ride
 
         {/* Chat et appel par internet avec le chauffeur (sans unités). */}
         <BoutonsCourse live={direct} variante="client" />
-        <FenetreChat live={direct} moi="client" nomAutre={driver.name} rapides={phase === 'arrived'} />
-        <EcranAppel live={direct} moi="client" nomAutre={driver.name} />
         <div className="row gap-sm">
           <button className="btn btn-partager" onClick={onShare}><IconShare size={18} /> {t('track_share')}</button>
           {/* Un vrai lien « tel: » : c'est ce que le téléphone transmet le plus sûrement à son
@@ -2788,7 +2909,8 @@ function TrackingScreen({ origin, destination, driver, tier, phase, mode = 'ride
           <span>{t('drv_supervised')}</span>
         </div>
       </Sheet>
-
+      <FenetreChat live={direct} moi="client" nomAutre={driver.name} rapides={phase === 'arrived'} />
+      <EcranAppel live={direct} moi="client" nomAutre={driver.name} />
     </div>
   );
 }

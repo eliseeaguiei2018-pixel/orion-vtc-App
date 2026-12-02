@@ -1,9 +1,20 @@
 /* ==========================================================================================
-   COMPOSANTS « STYLE VERRE » partagés par les quatre interfaces : pod véhicule, scène de
-   reconstitution, pastilles d'état, liaisons. Chargée par les composants eux-mêmes
-   (PodVehicule.tsx, Reconstitution.tsx) ; les jetons viennent de verre.css ou de
-   verre-console.css, avec un repli sombre si aucune des deux n'est chargée.
+   COMPOSANTS « STYLE VERRE » partagés par les quatre interfaces : pod véhicule, plan filaire v2,
+   scène de reconstitution, pastilles d'état, liaisons, titres deux tons, grands chiffres,
+   tuiles KPI, courbes fines, paliers, carte d'alerte, mini-carte, ligne du temps. Chargée par
+   les composants eux-mêmes ; les jetons viennent de verre.css ou de verre-console.css, avec un
+   repli sombre si aucune des deux n'est chargée.
    ========================================================================================== */
+
+/* ---------------------------------------------------------------- Titres et chiffres */
+.v-titre-2 { margin: 0; font: 300 26px/1.12 var(--font-display, 'Inter', 'Helvetica Neue', system-ui, sans-serif); letter-spacing: -0.025em; display: flex; flex-direction: column; gap: 2px; }
+.v-titre-2.s { font-size: 20px; } .v-titre-2.l { font-size: 34px; } .v-titre-2.xl { font-size: 46px; letter-spacing: -0.035em; }
+.v-titre-2 .v-titre-gris { color: var(--text-dim, #9a9aa1); font-weight: 300; }
+.v-titre-2 .v-titre-blanc { color: var(--text, #f4f4f5); font-weight: 400; }
+.v-chiffre-2 { display: inline-flex; align-items: baseline; font: 300 44px/1 var(--font-display, 'Inter', 'Helvetica Neue', system-ui, sans-serif); letter-spacing: -0.03em; color: var(--text, #f4f4f5); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.v-chiffre-2.s { font-size: 28px; } .v-chiffre-2.l { font-size: 56px; } .v-chiffre-2.xl { font-size: 76px; }
+.v-chiffre-2 .v-dec { color: var(--text-dim, #9a9aa1); }
+.v-chiffre-2 .v-unite { font: 400 0.36em/1 var(--font-body, 'Outfit', 'Inter', system-ui, sans-serif); color: var(--text-dim, #9a9aa1); margin-inline-start: 0.3em; letter-spacing: 0; }
 
 /* ---------------------------------------------------------------- Pastille d'état et liaisons */
 .v-etat {
@@ -11,42 +22,149 @@
   border: 1px solid rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.05); color: var(--text, #f4f4f5);
   font: 400 13.5px/1 var(--font-body, 'Outfit', 'Inter', system-ui, sans-serif); white-space: nowrap;
 }
-.v-etat.ok { border-color: rgba(60, 204, 110, 0.55); color: #3ccc6e; background: rgba(60, 204, 110, 0.08); }
-.v-etat.alerte { border-color: rgba(232, 137, 58, 0.6); color: #e8893a; background: rgba(232, 137, 58, 0.1); }
-.v-etat.danger { border-color: rgba(255, 64, 54, 0.6); color: #ff4036; background: rgba(255, 64, 54, 0.1); }
+.v-etat i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.v-etat.ok, .v-etat.vert { border-color: rgba(60, 204, 110, 0.55); color: #3ccc6e; background: rgba(60, 204, 110, 0.08); }
+.v-etat.alerte, .v-etat.orange { border-color: rgba(232, 137, 58, 0.6); color: #e8893a; background: rgba(232, 137, 58, 0.1); }
+.v-etat.danger, .v-etat.rouge { border-color: rgba(255, 64, 54, 0.6); color: #ff4036; background: rgba(255, 64, 54, 0.1); }
 .v-etat.bleu { border-color: rgba(61, 134, 245, 0.6); color: #3d86f5; background: rgba(61, 134, 245, 0.1); }
-.v-liaisons { display: flex; gap: 14px; align-items: center; color: var(--text-dim, #9a9aa1); font: 400 13px/1 var(--font-body, 'Outfit', 'Inter', system-ui, sans-serif); }
-.v-liaison { display: inline-flex; align-items: center; gap: 5px; }
+.v-liaisons { display: flex; gap: 14px; align-items: center; color: var(--text-dim, #9a9aa1); font: 400 13px/1 var(--font-body, 'Outfit', 'Inter', system-ui, sans-serif); flex-wrap: wrap; justify-content: flex-end; }
+.v-liaison { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .v-liaison svg { width: 16px; height: 16px; stroke-width: 1.5; }
+.v-liaison.ok { color: var(--text, #f4f4f5); }
 .v-liaison.ok svg { color: #3ccc6e; }
-.v-liaison.off { color: #6c6c73; }
+.v-liaison.off { color: #8a8a91; }
+.v-liaison.off svg { color: #e8893a; }
+
+/* ---------------------------------------------------------------- Tuile KPI */
+.v-kpi {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px 12px; padding: 16px 18px; min-height: 86px;
+  border-radius: 22px; background: var(--verre-plein, #141416); border: 1px solid var(--stroke, rgba(255, 255, 255, 0.08)); color: var(--text, #f4f4f5);
+  text-align: start; font-family: inherit; cursor: default;
+}
+button.v-kpi { cursor: pointer; }
+.v-kpi-ico { grid-row: 1; grid-column: 1; display: grid; place-items: center; width: 22px; height: 22px; }
+.v-kpi-lib { grid-row: 2; grid-column: 1 / 3; display: flex; flex-direction: column; font: 400 14px/1.2 var(--font-body, 'Outfit', 'Inter', system-ui, sans-serif); color: var(--text, #f4f4f5); }
+.v-kpi-lib small { color: var(--text-dim, #9a9aa1); font-size: 12px; margin-top: 2px; }
+.v-kpi-val { grid-row: 1 / 3; grid-column: 3; font: 300 40px/1 var(--font-display, 'Inter', 'Helvetica Neue', system-ui, sans-serif); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; align-self: center; }
+.v-kpi.danger .v-kpi-val { color: var(--text, #f4f4f5); }
+
+/* ---------------------------------------------------------------- Courbes et paliers */
+.v-courbe, .v-paliers { display: block; width: 100%; height: auto; overflow: visible; }
+.v-courbe-grille { stroke: rgba(255, 255, 255, 0.14); stroke-width: 1; stroke-dasharray: 2 5; vector-effect: non-scaling-stroke; }
+.v-courbe-cible { stroke: rgba(255, 255, 255, 0.55); stroke-width: 1; stroke-dasharray: 6 5; vector-effect: non-scaling-stroke; }
+.v-courbe-axe { fill: #8a8a91; font: 400 11px var(--font-body, 'Outfit', 'Inter', system-ui, sans-serif); }
+.v-courbe-trait { fill: none; stroke: #ffffff; stroke-width: 1.2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.v-courbe-trait.secondaire { stroke: rgba(255, 255, 255, 0.32); stroke-width: 1; }
+.v-courbe-trait.accent { stroke: #e8893a; stroke-width: 1.6; }
+.v-courbe-fenetre rect { fill: rgba(255, 255, 255, 0.06); }
+.v-courbe-point { fill: #ffffff; stroke: #0b0b0c; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.v-paliers-bruit { fill: none; stroke: rgba(255, 255, 255, 0.22); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.v-paliers-trait { stroke: #ffffff; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.v-paliers-val { fill: #f4f4f5; font: 400 12px var(--font-body, 'Outfit', 'Inter', system-ui, sans-serif); }
+.v-paliers-delta { fill: #c9c9cf; font: 400 11px var(--font-body, 'Outfit', 'Inter', system-ui, sans-serif); }
+.v-paliers g.neg .v-paliers-trait { stroke: #e8893a; }
+.v-paliers g.neg .v-paliers-delta { fill: #e8893a; }
+.v-legende { display: flex; gap: 18px; flex-wrap: wrap; font: 400 13px var(--font-body, 'Outfit', 'Inter', system-ui, sans-serif); color: var(--text, #f4f4f5); }
+.v-legende span { display: inline-flex; align-items: center; gap: 8px; }
+.v-legende i { width: 8px; height: 8px; background: #ffffff; display: inline-block; }
+.v-legende i.orange { background: #e8893a; }
 
 /* ---------------------------------------------------------------- Pod véhicule */
 .v-pod {
-  position: relative; display: flex; flex-direction: column; gap: 10px; padding: 16px 18px 14px; margin: 0 0 12px;
+  position: relative; display: flex; flex-direction: column; gap: 12px; padding: 16px 18px 16px; margin: 0 0 12px;
   border-radius: 26px; color: var(--text, #f4f4f5);
   background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0) 38%),
     radial-gradient(60% 50% at 8% 100%, rgba(120, 190, 255, 0.10), transparent 70%),
     radial-gradient(50% 45% at 100% 0%, rgba(255, 170, 110, 0.09), transparent 70%),
-    var(--verre, rgba(22, 23, 24, 0.6));
-  border: 1px solid var(--verre-bord, rgba(255, 255, 255, 0.13));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 26px 60px -28px rgba(0, 0, 0, 0.9);
+    var(--verre, rgba(22, 23, 24, 0.55));
+  border: 1px solid var(--verre-bord, rgba(255, 255, 255, 0.14));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 26px 60px -28px rgba(0, 0, 0, 0.9);
   -webkit-backdrop-filter: blur(30px) saturate(1.2); backdrop-filter: blur(30px) saturate(1.2);
+  overflow: hidden;
 }
 .v-pod-tete { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.v-pod-noms { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.v-pod-titre { font: 400 19px/1.2 var(--font-body, 'Outfit', 'Inter', system-ui, sans-serif); letter-spacing: 0; color: var(--text, #f4f4f5); }
-.v-pod-sous { display: inline-flex; align-items: center; gap: 6px; font: 300 13px/1.3 var(--font-body, 'Outfit', 'Inter', system-ui, sans-serif); color: var(--text-dim, #9a9aa1); font-variant-numeric: tabular-nums; }
+.v-pod-noms { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.v-pod-titre { font: 400 20px/1.2 var(--font-body, 'Outfit', 'Inter', system-ui, sans-serif); letter-spacing: 0; color: var(--text, #f4f4f5); }
+.v-pod-date { font: 300 12.5px/1.3 var(--font-body, 'Outfit', 'Inter', system-ui, sans-serif); color: var(--text-dim, #9a9aa1); font-variant-numeric: tabular-nums; }
+.v-pod-sous { display: inline-flex; align-items: center; gap: 8px; font: 300 13px/1.3 var(--font-body, 'Outfit', 'Inter', system-ui, sans-serif); color: var(--text-dim, #9a9aa1); font-variant-numeric: tabular-nums; flex-wrap: wrap; }
 .v-pod-sous svg { width: 14px; height: 14px; stroke-width: 1.5; opacity: 0.8; }
+.v-pod-hash { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 0; color: var(--text-dim, #9a9aa1); font: inherit; cursor: pointer; letter-spacing: 0.01em; }
+.v-pod-hash svg { width: 15px; height: 15px; opacity: 0.85; }
+.v-pod-hash.ok { color: #3ccc6e; }
 .v-ouvrir-btn { flex: none; width: 30px; height: 30px; border: 0; border-radius: 50%; background: transparent; color: var(--text, #f4f4f5); cursor: pointer; display: grid; place-items: center; }
 .v-ouvrir-btn:hover { background: rgba(255, 255, 255, 0.08); }
-.v-pod-corps { display: grid; grid-template-columns: minmax(0, 1.5fr) auto; align-items: center; gap: 14px; }
-.v-pod-corps .plan-veh-boite { width: 100%; }
+.v-pod-corps { display: grid; grid-template-columns: minmax(0, 1.55fr) auto; align-items: center; gap: 14px; }
+.v-pod-plan { position: relative; width: 100%; }
+.v-pod-plan .plan-v2, .v-pod-plan .plan-veh-boite { width: 100%; }
+/* Badge de ligne posé sur le véhicule : la lettre dans un disque sombre, le numéro dans une capsule de verre. */
+.v-pod-badge { position: absolute; left: 30%; top: 38%; display: inline-flex; align-items: center; height: 26px; border-radius: 999px; padding: 0 10px 0 0; background: rgba(28, 28, 31, 0.78); border: 1px solid rgba(255, 255, 255, 0.18); color: #f4f4f5; font: 400 12.5px/1 var(--font-body, 'Outfit', 'Inter', system-ui, sans-serif); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: 0 6px 14px -8px rgba(0, 0, 0, 0.9); }
+.v-pod-badge i { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #2a2a2e; margin-inline-end: 7px; font-style: normal; color: #d0d0d6; }
+.v-pod-badge b { font-weight: 400; letter-spacing: 0.02em; }
 .v-pod-etats { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
-.v-pod.compact { padding: 12px 14px; gap: 6px; border-radius: 20px; }
+.v-pod.compact { padding: 12px 14px; gap: 8px; border-radius: 20px; }
 .v-pod.compact .v-pod-titre { font-size: 16px; }
 .v-pod.compact .v-pod-corps { gap: 10px; }
+.v-pod-carte { position: relative; margin: 2px -18px -16px; border-top: 1px solid rgba(255, 255, 255, 0.06); }
+.v-pod.compact .v-pod-carte { margin: 0 -14px -12px; }
+.v-pod-adresse { position: absolute; left: 18px; bottom: 14px; display: flex; flex-direction: column; gap: 2px; }
+.v-pod-adresse strong { font: 400 14px/1.2 var(--font-body, 'Outfit', 'Inter', system-ui, sans-serif); color: var(--text, #f4f4f5); }
+.v-pod-adresse span { font: 300 12.5px/1.2 var(--font-body, 'Outfit', 'Inter', system-ui, sans-serif); color: var(--text-dim, #9a9aa1); }
+.v-pod .v-ligne-temps { margin: 2px 0 -4px; }
+.v-pod.a-carte .v-ligne-temps { margin-top: 14px; }
 @media (max-width: 380px) { .v-pod-corps { grid-template-columns: 1fr; } .v-pod-etats { flex-direction: row; align-items: center; justify-content: space-between; } }
+
+/* ---------------------------------------------------------------- Plan filaire v2 */
+.plan-v2 { position: relative; display: block; width: 100%; max-width: 100%; }
+.plan-v2 > i, .plan-v2-zone > i { position: absolute; inset: 0; display: block; mask-size: contain; -webkit-mask-size: contain; mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat; mask-position: center; -webkit-mask-position: center; }
+.plan-v2-traits { background: rgba(255, 255, 255, 0.86); }
+:root[data-theme='light']:not([data-style='verre']) .plan-v2-traits { background: rgba(0, 0, 0, 0.8); }
+.plan-v2-zone .plan-v2-fond { background: rgba(255, 255, 255, 0.2); }
+.plan-v2-zone .plan-v2-lignes { background: #ffffff; }
+.plan-v2-zone.accident .plan-v2-fond { background: rgba(255, 64, 54, 0.42); }
+.plan-v2-zone.accident .plan-v2-lignes { background: #ff4036; }
+.plan-v2-zone.panne .plan-v2-fond { background: rgba(232, 137, 58, 0.38); }
+.plan-v2-zone.panne .plan-v2-lignes { background: #e8893a; }
+.plan-v2-zone.ok .plan-v2-fond { background: rgba(60, 204, 110, 0.26); }
+.plan-v2-zone.ok .plan-v2-lignes { background: #3ccc6e; }
+
+/* ---------------------------------------------------------------- Mini-carte et ligne du temps */
+.v-mini-carte { display: block; width: 100%; background: #0e0f11; }
+.v-mini-rues line { stroke: rgba(255, 255, 255, 0.07); stroke-width: 1; }
+.v-mini-rues line.large { stroke: rgba(255, 255, 255, 0.16); stroke-width: 2.2; }
+.v-mini-trace { fill: none; stroke: #ffffff; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.v-mini-pin path { fill: #ffffff; }
+.v-mini-pin circle { fill: #0b0b0c; }
+.v-mini-incident.accident { fill: rgba(255, 64, 54, 0.28); }
+.v-mini-incident.panne { fill: rgba(232, 137, 58, 0.22); }
+.v-mini-cle.accident { stroke: #ff4036; } .v-mini-cle.accident circle { fill: #ff4036; }
+.v-mini-cle.panne { stroke: #e8893a; } .v-mini-cle.panne circle { fill: #e8893a; }
+.v-ligne-temps { display: flex; align-items: center; gap: 10px; font: 400 12px/1 var(--font-body, 'Outfit', 'Inter', system-ui, sans-serif); color: var(--text-dim, #9a9aa1); }
+.v-ligne-piste { position: relative; flex: 1; height: 14px; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.32) 0 1px, transparent 1px 5px) center / 100% 8px no-repeat; }
+.v-ligne-piste::before, .v-ligne-piste::after { content: ''; position: absolute; top: 50%; width: 8px; height: 8px; border-radius: 50%; background: #0b0b0c; border: 1.5px solid rgba(255, 255, 255, 0.5); transform: translate(-50%, -50%); }
+.v-ligne-piste::before { left: 0; } .v-ligne-piste::after { left: 100%; }
+.v-ligne-curseur { position: absolute; top: 50%; width: 22px; height: 22px; border-radius: 50%; transform: translate(-50%, -50%); background: #1d1d21; border: 1px solid rgba(255, 255, 255, 0.4); display: grid; place-items: center; color: #f4f4f5; }
+
+/* ---------------------------------------------------------------- Carte d'alerte teintée */
+.v-alerte {
+  position: relative; display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; margin: 0 0 12px; border-radius: 24px; color: var(--text, #f4f4f5);
+  background: linear-gradient(180deg, rgba(255, 64, 54, 0.14), rgba(255, 64, 54, 0.05)), var(--verre, rgba(22, 23, 24, 0.55));
+  border: 1px solid rgba(255, 64, 54, 0.3); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 24px 50px -30px rgba(0, 0, 0, 0.9);
+  -webkit-backdrop-filter: blur(28px); backdrop-filter: blur(28px);
+}
+.v-alerte.orange { background: linear-gradient(180deg, rgba(232, 137, 58, 0.14), rgba(232, 137, 58, 0.05)), var(--verre, rgba(22, 23, 24, 0.55)); border-color: rgba(232, 137, 58, 0.32); }
+.v-alerte-tete { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.v-alerte-titres { display: flex; flex-direction: column; gap: 4px; }
+.v-alerte-titres strong { font: 300 22px/1.15 var(--font-display, 'Inter', 'Helvetica Neue', system-ui, sans-serif); letter-spacing: -0.02em; }
+.v-alerte-titres span { display: inline-flex; align-items: center; gap: 8px; font: 400 14px/1.3 var(--font-body, 'Outfit', 'Inter', system-ui, sans-serif); color: var(--text, #f4f4f5); }
+.v-alerte-titres span svg { width: 16px; height: 16px; stroke-width: 1.5; }
+.v-alerte-ligne { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+.v-alerte-point { width: 12px; height: 12px; margin-top: 4px; border-radius: 50%; background: #ff4036; box-shadow: 0 0 0 4px rgba(255, 64, 54, 0.22), 0 0 14px rgba(255, 64, 54, 0.7); }
+.v-alerte.orange .v-alerte-point { background: #e8893a; box-shadow: 0 0 0 4px rgba(232, 137, 58, 0.22), 0 0 14px rgba(232, 137, 58, 0.7); }
+.v-alerte-corps { display: flex; flex-direction: column; gap: 2px; }
+.v-alerte-corps strong { font: 400 15px/1.3 var(--font-body, 'Outfit', 'Inter', system-ui, sans-serif); }
+.v-alerte-corps small { font: 300 12px/1.2 var(--font-body, 'Outfit', 'Inter', system-ui, sans-serif); color: var(--text-dim, #9a9aa1); }
+.v-alerte-detail { font: 300 13px/1.35 var(--font-body, 'Outfit', 'Inter', system-ui, sans-serif); color: var(--text-dim, #9a9aa1); padding-inline-start: 10px; border-inline-start: 1px solid rgba(255, 255, 255, 0.25); margin-top: 4px; }
 
 /* ---------------------------------------------------------------- Scène de reconstitution */
 .v-scene {
@@ -62,6 +180,9 @@
 .v-scene-autre.derriere { left: 42%; top: 36%; }
 .v-scene-autre.devant { left: 40%; top: 12%; }
 .v-scene-halo { position: absolute; left: 22%; top: 30%; width: 34%; aspect-ratio: 1.6; border-radius: 50%; border: 1.5px dashed rgba(232, 137, 58, 0.8); z-index: 1; }
+/* Éventail de capteurs : les arcs clairs devant le véhicule, comme une caméra de bord qui balaie. */
+.v-scene-capteurs { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+.v-scene-capteurs path { fill: none; stroke: rgba(170, 255, 210, 0.5); stroke-width: 1.2; stroke-linecap: round; }
 .v-scene-pieton { position: absolute; height: 30%; width: auto; z-index: 2; opacity: 0.9; }
 .v-scene-pieton.p1 { left: 74%; top: 12%; }
 .v-scene-pieton.p2 { left: 68%; top: 54%; }
@@ -69,6 +190,13 @@
 .v-scene-lire {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 4; width: 46px; height: 46px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.35);
   background: rgba(20, 20, 22, 0.55); color: #ffffff; display: grid; place-items: center; cursor: pointer; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 0 0 6px rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 0 0 6px rgba(255, 255, 255, 0.06), 0 0 0 7px rgba(255, 150, 100, 0.25);
 }
 .v-scene-legende { position: absolute; left: 14px; bottom: 12px; z-index: 4; font: 400 12.5px/1 var(--font-body, 'Outfit', 'Inter', system-ui, sans-serif); color: rgba(255, 255, 255, 0.85); padding: 7px 12px; border-radius: 999px; background: rgba(20, 20, 22, 0.55); border: 1px solid rgba(255, 255, 255, 0.14); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+/* Carte « Caméra de bord » : la scène dans une carte de verre, titre et adresse au-dessus, ↗ dans l'angle. */
+.v-camera { position: relative; padding: 14px 16px 12px; border-radius: 24px; margin: 0 0 12px; }
+.v-camera .v-scene { margin: 10px 0 0; height: 150px; border-radius: 16px; }
+.v-camera-tete { display: flex; flex-direction: column; gap: 2px; padding-inline-end: 30px; }
+.v-camera-tete strong { font: 400 17px/1.2 var(--font-body, 'Outfit', 'Inter', system-ui, sans-serif); }
+.v-camera-tete span { font: 300 13px/1.2 var(--font-body, 'Outfit', 'Inter', system-ui, sans-serif); color: var(--text-dim, #9a9aa1); }
+.v-camera .v-ouvrir-btn { position: absolute; top: 12px; inset-inline-end: 12px; }

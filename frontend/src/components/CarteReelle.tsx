@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { GeoJSONSource, Map as CarteML, Marker } from 'maplibre-gl';
+import type { ExpressionSpecification, GeoJSONSource, Map as CarteML, Marker } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { chargerML } from './chargerCarte';
 import type { LatLng } from '../types';
@@ -11,6 +11,7 @@ import { styleOrion } from './styleCarte';
 import { comblerCarte } from '../lieux';
 import { nomVoitureDessus, rendu } from './Vehicules';
 import { cleZones, elementZone, type ZoneCarte } from './zonesCarte';
+import { enregistrerCarte } from './carteCommandes';
 
 /**
  * VRAIE CARTE (MapLibre, données OpenStreetMap) : l'itinéraire suit les routes,
@@ -50,12 +51,27 @@ interface Props {
   /** ORION Pro hors course : zones à forte demande et sièges ORION (touchables). */
   zones?: ZoneCarte[];
   onZone?: (id: string) => void;
+  /** Trafic du devis : en Style Verre, le tracé passe à l'orange (ralenti) ou au rouge (bouchon). */
+  trafic?: string | null;
 }
 
 
 const couleur = (v: string, defaut: string) => {
   const c = getComputedStyle(document.documentElement).getPropertyValue(v).trim();
   return c || defaut;
+};
+
+/** Style Verre : trait blanc ; orange quand ça ralentit, rouge quand ça bouchonne. */
+export function tonTrafic(trafic?: string | null): 'blanc' | 'orange' | 'rouge' {
+  const t = (trafic ?? '').toLowerCase();
+  if (/jam|bouch|embout|heavy|bloqu/.test(t)) return 'rouge';
+  if (/dense|ralent|moder|charg/.test(t)) return 'orange';
+  return 'blanc';
+}
+const DEGRADES: Record<ReturnType<typeof tonTrafic>, [string, string]> = { blanc: ['#ffffff', '#e4e6ea'], orange: ['#ffb070', '#e8893a'], rouge: ['#ff8a4c', '#ff4036'] };
+const degradeVerre = (trafic?: string | null): ExpressionSpecification => {
+  const [a, b] = DEGRADES[tonTrafic(trafic)];
+  return ['interpolate', ['linear'], ['line-progress'], 0, a, 1, b];
 };
 
 /** Repères du véhicule sur la carte : rendus 3D vus de dessus, nez vers le haut. */
@@ -101,7 +117,7 @@ const cap = (a: LatLng, b: LatLng) => {
   return (Math.atan2(y, x) * 180) / Math.PI;
 };
 
-export function CarteReelle({ origin, destination, stops = [], car, vehicle = 'car', approche = false, config, onEchec, basCouvert = 0.46, trace, ponts, suivi = false, libelleRecentrer = 'Recentrer', moi, peages, zones, onZone }: Props) {
+export function CarteReelle({ origin, destination, stops = [], car, vehicle = 'car', approche = false, config, onEchec, basCouvert = 0.46, trace, ponts, suivi = false, libelleRecentrer = 'Recentrer', moi, peages, zones, onZone, trafic }: Props) {
   const { resolved, accent, style } = useTheme();
   const verre = style === 'verre';
   const boite = useRef<HTMLDivElement>(null);
@@ -161,7 +177,16 @@ export function CarteReelle({ origin, destination, stops = [], car, vehicle = 'c
         m.addLayer({ id: 'approche', type: 'line', source: 'approche', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': verre ? '#ffffff' : couleur('--green', '#00e08a'), 'line-width': 4, 'line-dasharray': [0.1, 1.8], 'line-opacity': 0.9 } });
         m.addLayer({ id: 'route-bord', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': resolved === 'light' ? '#ffffff' : verre ? '#0b0b0c' : '#04100b', 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 7, 16, 13], 'line-opacity': 0.95 } });
         // Style Verre : le trajet est un trait blanc, net ; sinon le dégradé de la couleur choisie.
-        m.addLayer({ id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 4.5, 16, 8.5], 'line-gradient': verre ? ['interpolate', ['linear'], ['line-progress'], 0, '#ffffff', 1, '#d9dbe0'] : ['interpolate', ['linear'], ['line-progress'], 0, couleur('--green-bright', '#2bffa6'), 1, couleur('--green-deep', '#00b46e')] } });
+        m.addLayer({ id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 4.5, 16, 8.5], 'line-gradient': verre ? degradeVerre(trafic) : ['interpolate', ['linear'], ['line-progress'], 0, couleur('--green-bright', '#2bffa6'), 1, couleur('--green-deep', '#00b46e')] } });
+        // Style Verre : les disques de verre (zoom, nord, vue 3D, position) pilotent cette carte.
+        if (verre) {
+          enregistrerCarte({
+            zoomer: (d) => m.zoomTo(m.getZoom() + d, { duration: 320 }),
+            recentrer: () => { const p = derniere.current?.pos ?? origin; m.easeTo({ center: [p.lng, p.lat], zoom: Math.max(m.getZoom(), 15), duration: 700 }); },
+            nord: () => m.resetNorth({ duration: 500 }),
+            basculerVue: () => m.easeTo({ pitch: m.getPitch() > 20 ? 0 : 54, duration: 700 }),
+          });
+        }
         // Feux tricolores du district et postes de péage (visibles en zoomant).
         ajouterFeuxEtPeages(m, resolved !== 'light', [config.policesLocales ? 'NotoSansRegular' : 'Noto Sans Regular']);
         // Carte « comblée » : dès que l'index des lieux est chargé, la carte affiche tous ses
@@ -178,6 +203,7 @@ export function CarteReelle({ origin, destination, stops = [], car, vehicle = 'c
       annule = true;
       window.clearTimeout(delai);
       window.clearTimeout(delaiTuiles);
+      if (verre) enregistrerCarte(null);
       instance?.remove();
       carte.current = null;
       marqueurs.current = { arrets: [] };
@@ -186,16 +212,17 @@ export function CarteReelle({ origin, destination, stops = [], car, vehicle = 'c
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resolved, verre]);
 
-  // 2. Couleur de l'itinéraire = couleur choisie par le client.
+  // 2. Couleur de l'itinéraire = couleur choisie par le client (Style Verre : blanc, orange ou rouge selon le trafic).
   useEffect(() => {
     const m = carte.current;
     if (!prete || !m) return;
     const id = window.setTimeout(() => {
-      m.setPaintProperty('route', 'line-gradient', verre ? ['interpolate', ['linear'], ['line-progress'], 0, '#ffffff', 1, '#d9dbe0'] : ['interpolate', ['linear'], ['line-progress'], 0, couleur('--green-bright', '#2bffa6'), 1, couleur('--green-deep', '#00b46e')]);
+      m.setPaintProperty('route', 'line-gradient', verre ? degradeVerre(trafic) : ['interpolate', ['linear'], ['line-progress'], 0, couleur('--green-bright', '#2bffa6'), 1, couleur('--green-deep', '#00b46e')]);
       m.setPaintProperty('approche', 'line-color', verre ? '#ffffff' : couleur('--green', '#00e08a'));
     }, 60);
     return () => window.clearTimeout(id);
-  }, [accent, prete]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accent, prete, trafic]);
 
   // 3. Itinéraire réel (départ, arrêts, arrivée).
   const cleTrajet = destination ? [origin, ...stops, destination].map((p) => `${p.lat},${p.lng}`).join(';') : '';

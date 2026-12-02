@@ -32,6 +32,11 @@ export function Reconstitution({ type = 'accident', zone = 'arriere', vehicule =
           <path d="M 120 10 L 150 60" strokeOpacity="0.5" /><path d="M 158 8 L 186 58" strokeOpacity="0.5" />
         </g>
       </svg>
+      {/* Éventail de capteurs de la caméra de bord : des arcs clairs qui balaient devant le véhicule. */}
+      <svg className="v-scene-capteurs" viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        {[0, 1, 2, 3].map((i) => <path key={i} d={`M ${150 + i * 14} ${96 - i * 10} A ${60 + i * 22} ${60 + i * 22} 0 0 1 ${150 + i * 14} ${150 + i * 10}`} style={{ opacity: 0.9 - i * 0.18 }} />)}
+        {[0, 1, 2].map((i) => <path key={`b${i}`} d={`M ${118 - i * 10} ${130 + i * 12} A ${40 + i * 16} ${40 + i * 16} 0 0 0 ${150 - i * 8} ${175 + i * 8}`} style={{ opacity: 0.7 - i * 0.2 }} />)}
+      </svg>
       {/* Le véhicule ORION, blanc ; le second véhicule, filaire rouge, du côté touché. */}
       <img className={`v-scene-vehicule ${devant ? 'recule' : ''}`} src={rendu(blanc)} alt="" draggable={false} />
       {type === 'accident' && <img className={`v-scene-autre ${devant ? 'devant' : 'derriere'}`} src={rendu('verre/berline-filaire-rouge-haut')} alt="" draggable={false} />}
@@ -48,5 +53,25 @@ export function Reconstitution({ type = 'accident', zone = 'arriere', vehicule =
       {legende && <figcaption className="v-scene-legende">{legende}</figcaption>}
       {enfants}
     </figure>
+  );
+}
+
+/**
+ * CARTE « CAMÉRA DE BORD » : la scène dans une carte de verre, avec son titre, l'adresse ou l'heure
+ * et la flèche ↗ pour ouvrir la séquence — comme la carte « Live Webcam » de la console de référence.
+ */
+export function CarteCamera({ titre, sousTitre, onOuvrir, classe = '', ...scene }: {
+  titre: ReactNode; sousTitre?: ReactNode; onOuvrir?: () => void; classe?: string;
+} & Parameters<typeof Reconstitution>[0]) {
+  return (
+    <section className={`v-camera verre-carte ${classe}`} aria-label={typeof titre === 'string' ? titre : undefined}>
+      <div className="v-camera-tete"><strong>{titre}</strong>{sousTitre && <span>{sousTitre}</span>}</div>
+      {onOuvrir && (
+        <button type="button" className="v-ouvrir-btn" onClick={onOuvrir} aria-label="Ouvrir la séquence">
+          <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><path d="M5 13 L13 5 M7 5 H13 V11" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </button>
+      )}
+      <Reconstitution {...scene} />
+    </section>
   );
 }

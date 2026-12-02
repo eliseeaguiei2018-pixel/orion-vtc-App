@@ -28,10 +28,10 @@ export function Toast({ message, danger }: { message: string; danger?: boolean }
  * Feuille du bas. `pied` reste collé en bas de la feuille pendant que le reste défile :
  * l'action principale (confirmer, payer) est toujours sous le pouce, sans faire défiler.
  */
-export function Sheet({ children, pied }: { children: ReactNode; pied?: ReactNode }) {
+export function Sheet({ children, pied, classe = '', onGrabber }: { children: ReactNode; pied?: ReactNode; classe?: string; onGrabber?: () => void }) {
   return (
-    <div className={`sheet${pied ? ' a-pied' : ''}`}>
-      <div className="grabber" />
+    <div className={`sheet${pied ? ' a-pied' : ''}${classe ? ` ${classe}` : ''}`}>
+      <div className="grabber" onClick={onGrabber} />
       {children}
       {pied && <div className="sheet-pied">{pied}</div>}
     </div>
