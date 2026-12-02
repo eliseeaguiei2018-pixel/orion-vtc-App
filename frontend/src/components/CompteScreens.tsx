@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { VERSION_APP } from '../version';
+import { VERSION_EN_COURS } from '../version';
 import { createPortal } from 'react-dom';
 import { Sheet, TopBar } from './ui';
 import {
@@ -256,7 +256,7 @@ export function ProfileScreen({ profil, onBack, onSaved, onToast }: {
 
 /* =============================== PARAMÈTRES =============================== */
 
-const VERSION = VERSION_APP;
+const VERSION = VERSION_EN_COURS;
 
 /* ============================ MENU (trois traits) ============================ */
 

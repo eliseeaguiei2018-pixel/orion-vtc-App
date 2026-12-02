@@ -49,7 +49,9 @@ const config: CapacitorConfig = {
       updateUrl: '',
       statsUrl: '',
       channelUrl: '',
-      appReadyTimeout: 15000,
+      // Délai laissé à la nouvelle version pour confirmer son démarrage avant retour à la précédente :
+      // large, pour un téléphone lent qui charge 3 Mo de scripts.
+      appReadyTimeout: 30000,
       autoDeleteFailed: true,
       autoDeletePrevious: true,
       // Nouvelle APK installée : on repart de la version qu'elle contient.

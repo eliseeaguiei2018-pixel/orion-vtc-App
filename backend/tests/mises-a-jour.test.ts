@@ -178,3 +178,25 @@ test('mise à jour à chaud « obligatoire » : indiquée dans le manifeste, hor
   assert.equal(m.obligatoire, true);
   assert.equal(messageASigner(m).includes('true'), false);
 });
+
+test('journal des appareils : les apps disent quelle version tourne, la direction le lit', async () => {
+  const { app } = await buildApp();
+  const envoyer = (corps: Record<string, unknown>, nom = 'client') => app.inject({ method: 'POST', url: `/apps/${nom}/journal`, payload: corps });
+  assert.equal((await envoyer({ natif: 30, versionWeb: '2.8.0-2612021900', evenement: 'demarrage', detail: '2.8.0-2612021900 success' })).statusCode, 204);
+  assert.equal((await envoyer({ natif: 29, versionWeb: '2.6.0-2611240732', evenement: 'demarrage' })).statusCode, 204);
+  assert.equal((await envoyer({ natif: 29, versionWeb: '2.6.0-2611240732', evenement: 'echec-version', detail: '2.8.0-2612021722' })).statusCode, 204);
+  // Entrées refusées : app inconnue, événement libre, détail trop long.
+  assert.equal((await envoyer({ natif: 1, versionWeb: 'x', evenement: 'demarrage' }, 'inconnue')).statusCode, 404);
+  assert.equal((await envoyer({ natif: 1, versionWeb: 'x', evenement: 'Démarrage !' })).statusCode, 400);
+  assert.equal((await envoyer({ natif: 1, versionWeb: 'x', evenement: 'erreur', detail: 'x'.repeat(301) })).statusCode, 400);
+  // Lecture réservée au personnel : rien sans session, tout avec.
+  assert.equal((await app.inject({ method: 'GET', url: '/admin/mises-a-jour/journal' })).statusCode, 401);
+  const lu = (await app.inject({ method: 'GET', url: '/admin/mises-a-jour/journal', headers: AUTH })).json();
+  assert.equal(lu.versions['client natif 30 web 2.8.0-2612021900'], 1);
+  assert.equal(lu.versions['client natif 29 web 2.6.0-2611240732'], 1, 'un échec de version n’est pas un démarrage');
+  assert.equal(lu.journal.length, 3);
+  assert.equal(lu.journal[0].evenement, 'echec-version', 'la plus récente en tête');
+  assert.equal(lu.journal[0].detail, '2.8.0-2612021722');
+  assert.ok(typeof lu.journal[0].at === 'string');
+  await app.close();
+});

@@ -1,5 +1,6 @@
 import { createReadStream } from 'node:fs';
 import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
 import type { Container } from '../../container.js';
 import { estApp, type AppOrion } from './service.js';
 
@@ -36,6 +37,24 @@ export async function misesAJourRoutes(app: FastifyInstance, container: Containe
     reply.header('cache-control', 'no-cache');
     if (!v) return reply.code(404).send({ error: { code: 'AUCUNE_APK', message: 'Aucune APK publiée' } });
     return v;
+  });
+
+  // Journal des appareils : l'app installée dit quelle version tourne et ce qui s'est passé
+  // (démarrage, installation, erreur, version revenue en arrière). Aucune donnée personnelle ;
+  // la direction le lit dans la console (/admin/mises-a-jour/journal).
+  const entree = z.object({
+    natif: z.coerce.number().int().min(0).max(1_000_000),
+    versionWeb: z.string().min(1).max(48),
+    evenement: z.string().regex(/^[a-z][a-z-]{0,31}$/),
+    detail: z.string().max(300).optional(),
+  });
+  app.post('/apps/:app/journal', async (req, reply) => {
+    const { app: nom } = req.params as { app: string };
+    if (!estApp(nom)) return reply.code(404).send({ error: { code: 'APP_INCONNUE', message: 'Application inconnue' } });
+    const r = entree.safeParse(req.body);
+    if (!r.success) return reply.code(400).send({ error: { code: 'ENTREE_INVALIDE', message: 'natif, versionWeb, evenement ou detail invalides' } });
+    container.misesAJour.journaliserAppareil({ app: nom, natif: r.data.natif, versionWeb: r.data.versionWeb, evenement: r.data.evenement, detail: r.data.detail ?? '' });
+    return reply.code(204).send();
   });
 
   app.get('/apps/:app/apk/:fichier', async (req, reply) => {

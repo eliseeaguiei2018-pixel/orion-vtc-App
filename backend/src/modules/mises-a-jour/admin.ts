@@ -20,6 +20,12 @@ export function misesAJourAdminRoutes(scoped: FastifyInstance, container: Contai
     return { apps: container.misesAJour.etat(), apk: container.misesAJour.etatApk(), telechargements: container.misesAJour.telechargements(), signature: container.misesAJour.signatureDisponible };
   });
 
+  /** Ce que les téléphones racontent : versions réellement en service, dernières étapes de mise à jour. */
+  scoped.get('/admin/mises-a-jour/journal', async (req) => {
+    exiger(req, 'services:read');
+    return { versions: container.misesAJour.versionsEnService(), journal: container.misesAJour.journal() };
+  });
+
   const traduire = (e: unknown): never => {
     if (e instanceof ErreurMiseAJour) {
       throw new AppError(e.code === 'SIGNATURE_INDISPONIBLE' ? 503 : e.code === 'DEJA_PUBLIEE' || e.code === 'VERSION_ANCIENNE' ? 409 : 400, e.code, e.message);

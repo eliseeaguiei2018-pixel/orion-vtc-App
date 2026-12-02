@@ -34,12 +34,59 @@ const natifDispo = (): boolean => Capacitor.isNativePlatform() && Capacitor.isPl
 /** Seules les APK officielles (construites avec VITE_MISES_A_JOUR=1) se mettent à jour à chaud. */
 const actif = (): boolean => import.meta.env.VITE_MISES_A_JOUR === '1' && natifDispo();
 
+let appCourante: AppOrion | null = null;
+
+/**
+ * JOURNAL DES APPAREILS : à chaque ouverture et à chaque étape d'une mise à jour, l'app dit au
+ * serveur ORION quelle version tourne et ce qui s'est passé (démarrage, téléchargement, échec…).
+ * Aucune donnée personnelle : app, version native, version web, événement. La direction le lit
+ * dans la console (/admin/mises-a-jour/journal) : c'est ce qui permet de comprendre un téléphone
+ * qui « garde l'ancienne version » sans l'avoir en main.
+ */
+function journal(evenement: string, detail = ''): void {
+  if (!natifDispo() || !appCourante) return;
+  const app = appCourante;
+  void App.getInfo().then((i) => {
+    const base = serveurActif();
+    if (!base) return;
+    return fetch(`${base}/apps/${app}/journal`, {
+      method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ natif: Number(i.build) || 0, versionWeb: VERSION_WEB, evenement, detail: detail.slice(0, 300) }),
+    });
+  }).catch(() => undefined);
+}
+
+/** Versions qui n'ont pas démarré sur CE téléphone (par version native) : jamais reproposées. */
+const CLE_ECHECS = 'orion.maj.echecs';
+const lireEchecs = (): string[] => { try { const v = JSON.parse(localStorage.getItem(CLE_ECHECS) ?? '[]') as unknown; return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []; } catch { return []; } };
+function retenirEchec(natif: number, version: string): void {
+  try { localStorage.setItem(CLE_ECHECS, JSON.stringify([...lireEchecs().filter((e) => e !== `${natif}:${version}`), `${natif}:${version}`].slice(-10))); } catch { /* stockage indisponible */ }
+}
+const aEchoue = (natif: number, version: string): boolean => lireEchecs().includes(`${natif}:${version}`);
+
 /**
  * À appeler dès le démarrage, avant toute requête : confirme au téléphone que cette version
  * s'est bien lancée (sinon, au prochain lancement, il revient à la version précédente).
+ * La confirmation est répétée : si la première arrive avant que le module natif ne soit prêt à
+ * l'enregistrer, les suivantes le sont. Sans effet une fois enregistrée.
  */
-export function confirmerDemarrage(): void {
-  if (natifDispo()) void CapacitorUpdater.notifyAppReady().catch(() => undefined);
+export function confirmerDemarrage(app: AppOrion): void {
+  appCourante = app;
+  if (!natifDispo()) return;
+  const confirmer = () => void CapacitorUpdater.notifyAppReady().catch(() => undefined);
+  confirmer();
+  window.setTimeout(confirmer, 2_000);
+  window.setTimeout(confirmer, 6_000);
+  // Une version n'a pas démarré : le téléphone est revenu à la précédente. On s'en souvient
+  // (elle ne sera pas reproposée en boucle) et on le dit au serveur.
+  void CapacitorUpdater.addListener('updateFailed', (e: { bundle?: { version?: string } }) => {
+    const v = e?.bundle?.version ?? '';
+    void App.getInfo().then((i) => { if (v) retenirEchec(Number(i.build) || 0, v); }).catch(() => undefined);
+    journal('echec-version', v);
+  }).catch(() => undefined);
+  void CapacitorUpdater.current()
+    .then((c) => journal('demarrage', `${c.bundle?.version ?? ''} ${c.bundle?.status ?? ''}`.trim()))
+    .catch(() => journal('demarrage'));
 }
 
 let reglage: { app: AppOrion; libre: () => boolean } | null = null;
@@ -146,7 +193,7 @@ export async function verifierMiseAJour(): Promise<void> {
     if (m.natifMin > natif) return;
     const connus = (await CapacitorUpdater.list()).bundles.filter((b) => b.version === m.version);
     // Une version qui a déjà échoué sur ce téléphone n'est pas reproposée (pas de boucle).
-    if (connus.some((b) => b.status === 'error')) return;
+    if (connus.some((b) => b.status === 'error') || aEchoue(natif, m.version)) return;
     const deja = connus.find((b) => b.status === 'pending' || b.status === 'success');
     definir(null);
     definir({ type: 'web', app, version: m.version, notes: m.notes ?? '', taille: m.taille, obligatoire: m.obligatoire === true, url: absolue(m.chemin), sha256: m.sha256, paquetId: deja?.id, etat: 'propose', progression: 0 });
@@ -175,10 +222,12 @@ export async function installerMiseAJour(): Promise<void> {
   try {
     const id = a.paquetId ?? (await CapacitorUpdater.download({ url: a.url, version: a.version, checksum: a.sha256 })).id;
     definir({ etat: 'installation', progression: 100, paquetId: id });
+    journal('installation', a.version);
     // Redémarre l'app sur la nouvelle version (retour automatique à l'ancienne si elle échoue).
     await CapacitorUpdater.set({ id });
-  } catch {
+  } catch (e) {
     definir({ etat: 'erreur' });
+    journal('erreur', `${a.version} : ${e instanceof Error ? e.message : String(e)}`);
   } finally {
     void suivi?.remove();
   }

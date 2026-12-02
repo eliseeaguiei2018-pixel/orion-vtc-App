@@ -46,6 +46,19 @@ export interface Manifeste {
  * nouveau module Android), l'app installée l'annonce à l'ouverture et la télécharge sur demande.
  * Android n'installe la mise à jour que si elle est signée par la même clé que l'app en place.
  */
+/** Une entrée du journal des appareils (voir MisesAJour.journaliserAppareil). */
+export interface EntreeJournalAppareil {
+  app: AppOrion;
+  /** versionCode Android (ou build iOS) de l'app installée. */
+  natif: number;
+  /** Version web en cours sur le téléphone au moment de l'événement. */
+  versionWeb: string;
+  /** demarrage, installation, erreur, echec-version… */
+  evenement: string;
+  detail: string;
+  at: string;
+}
+
 export interface VersionNative {
   app: AppOrion;
   /** versionCode Android de l'APK : l'app se compare à lui. */
@@ -141,6 +154,29 @@ export class MisesAJour {
     this.compteurs.set(cle, (this.compteurs.get(cle) ?? 0) + 1);
   }
   telechargements(): Record<string, number> { return Object.fromEntries(this.compteurs); }
+
+  /**
+   * JOURNAL DES APPAREILS : chaque app installée dit, à l'ouverture et à chaque étape d'une mise à
+   * jour, quelle version tourne et ce qui s'est passé. Sans donnée personnelle (ni compte, ni
+   * adresse) ; en mémoire, les 400 dernières entrées depuis le démarrage du serveur.
+   */
+  private readonly entreesJournal: EntreeJournalAppareil[] = [];
+  journaliserAppareil(e: Omit<EntreeJournalAppareil, 'at'>): void {
+    this.entreesJournal.push({ ...e, at: this.maintenant().toISOString() });
+    if (this.entreesJournal.length > 400) this.entreesJournal.splice(0, this.entreesJournal.length - 400);
+  }
+  /** Les dernières entrées, la plus récente en tête. */
+  journal(): EntreeJournalAppareil[] { return [...this.entreesJournal].reverse(); }
+  /** Démarrages par app, version native et version web : quelles versions tournent vraiment. */
+  versionsEnService(): Record<string, number> {
+    const r: Record<string, number> = {};
+    for (const e of this.entreesJournal) {
+      if (e.evenement !== 'demarrage') continue;
+      const cle = `${e.app} natif ${e.natif} web ${e.versionWeb}`;
+      r[cle] = (r[cle] ?? 0) + 1;
+    }
+    return r;
+  }
 
   /** Dernière APK publiée pour une app, ou null. */
   versionNative(app: AppOrion): VersionNative | null {

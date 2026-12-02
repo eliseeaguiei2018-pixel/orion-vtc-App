@@ -96,16 +96,28 @@ ORION_SERVEUR=https://<serveur> ORION_JETON_ADMIN=<jeton de session direction> \
 Le dernier nombre (25) est la version native minimale. Le script refuse tout paquet qui
 contiendrait une clé Google.
 
+**Vérifier qu'une mise à jour est bien installée.** Chaque app affiche sa version web en cours
+(`VERSION_EN_COURS`, par exemple `2.8.0-2612021900`) : app client → Paramètres (bas de page),
+ORION Pro → Profil, console → écran de connexion. Si le numéro n'a pas changé, la version
+n'a pas été appliquée. Les téléphones tiennent aussi un **journal** sur le serveur
+(`POST /apps/<app>/journal`, sans donnée personnelle : démarrage, installation, erreur,
+version revenue en arrière) ; la direction le lit avec `GET /admin/mises-a-jour/journal`
+(versions réellement en service et dernières étapes). Une version qui n'a pas démarré sur un
+téléphone (retour arrière du module natif) n'y est plus reproposée ; la suivante le sera.
+Côté natif, `appReadyTimeout` vaut 30 s (`capacitor.config.ts`) : c'est le délai laissé à la
+nouvelle version pour confirmer son démarrage avant retour à la précédente.
+
 ### 4.3 APK Android
-1. Monter `versionCode` et `versionName` dans `frontend/android/app/build.gradle` et
-   `frontend/chauffeur/android/app/build.gradle` (le `versionCode` augmente à chaque APK).
+1. Monter `versionCode` et `versionName` dans `frontend/android/app/build.gradle`,
+   `frontend/chauffeur/android/app/build.gradle` et `frontend/console/android/app/build.gradle`
+   (le `versionCode` augmente à chaque APK ; 2.8.0 = code 30).
 2. Client : `bash scripts/construire-client-google.sh dist`, `npx cap sync android`, puis
    `./gradlew assembleDebug` dans `android/`. ORION Pro : construction `ORION_APP=chauffeur`,
    puis `chauffeur/android`.
 3. Publier sur le serveur (les téléphones proposent la mise à jour) :
    `scripts/publier-apk.sh <client|chauffeur> <fichier.apk> <version> <versionCode> "notes"`.
 
-**Clé de signature.** Toutes les APK distribuées jusqu'ici (2.6.0 comprise) sont signées avec
+**Clé de signature.** Toutes les APK distribuées jusqu'ici (2.8.0 comprise) sont signées avec
 la **même clé**, conservée par le fondateur (empreinte SHA-256 `DE:10:EE:F9:…:0B:F7:DC`).
 Android n'installe une mise à jour que si elle porte cette clé : la perdre oblige chaque
 utilisateur à désinstaller puis réinstaller. Elle n'est jamais dans le dépôt.

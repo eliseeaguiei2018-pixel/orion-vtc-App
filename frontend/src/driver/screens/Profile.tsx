@@ -10,7 +10,7 @@ import { gammesLisibles, initials, KYC_LABEL, pct, shortDate } from '../format';
 import { aTraduire, tr } from '../i18n';
 import { ConnecterEcranVehicule } from './Appairage';
 import { BlocBiometrie } from '../../components/CompteScreens';
-import { VERSION_APP } from '../../version';
+import { VERSION_EN_COURS } from '../../version';
 import { LienServeur } from './Serveur';
 import type { EtatVoixHumaine } from '../backend';
 import { derniereVoixAccueil, deverrouillerAudio, direAccueil, installationVoixPossible, installerVoix, taire } from '../../voix';
@@ -168,7 +168,7 @@ export function Profile({ app, unread, openNotices }: ScreenProps) {
         <div className="dv-pref-titre">{tr('Langue de l’application')}</div>
         <ChoixLangue />
         <div className="faint" style={{ fontSize: 12 }}>
-          {tr('ORION Pro · version {0}', [VERSION_APP])} · {driver.appLinkedAt ? tr('App liée depuis le {0} · ', [shortDate(driver.appLinkedAt)]) : ''}{app.live ? tr('Serveur ORION') : tr('Mode démo')}
+          {tr('ORION Pro · version {0}', [VERSION_EN_COURS])} · {driver.appLinkedAt ? tr('App liée depuis le {0} · ', [shortDate(driver.appLinkedAt)]) : ''}{app.live ? tr('Serveur ORION') : tr('Mode démo')}
         </div>
         <LienServeur />
         <button className="btn btn-ghost" onClick={() => void app.actions.logout()} disabled={driver.availability === 'on_trip'}>{tr('Se déconnecter')}</button>

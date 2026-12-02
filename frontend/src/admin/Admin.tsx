@@ -40,6 +40,7 @@ import { EnrolementAppareil, LigneAppareil, estAppEmballee, useEtatAppareil, typ
 import { BoutonInstaller } from '../pwa';
 import { surServeurDeSecours } from '../serveur';
 import { demarrerMisesAJour, signalerNouvelleVersion } from '../miseAJour';
+import { VERSION_EN_COURS } from '../version';
 import { AvisMiseAJour } from '../AvisMiseAJour';
 
 
@@ -218,6 +219,8 @@ function Login({ onDone }: { onDone: () => void }) {
         <LigneAppareil etat={etatAppareil} classe="adm-login-sub" onEnroler={() => setEnrolement(true)} />
         <BoutonInstaller classe="adm-btn ghost" nom="ORION Console" />
         {consoleNative() && <ServeurConsole />}
+        {/* Version en cours : dit si la dernière mise à jour s'est bien installée sur cet appareil. */}
+        <p className="adm-login-sub" style={{ marginTop: 10, opacity: 0.7 }}>ORION Console · version {VERSION_EN_COURS}</p>
       </form>
     </div>
   );
