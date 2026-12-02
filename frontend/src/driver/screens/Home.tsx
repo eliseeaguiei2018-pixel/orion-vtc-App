@@ -15,6 +15,11 @@ import { tr } from '../i18n';
 import { MeteoAccueil } from './Meteo';
 import { affichageParDessus, demanderAffichageParDessus, gpsNatif, notificationsAutorisees, ouvrirReglagesPosition, preparerNotifications } from '../../arrierePlan';
 import { IconBell } from '../../icons';
+import { useStyleSur } from '../../theme';
+import { CommandesCarte } from '../../components/CommandesCarte';
+import { LogoGlyph } from '../../components/Logo';
+import { GlassPillButton } from '../../components/verre/GlassCard';
+import { PodVehicule } from '../../components/PodVehicule';
 
 /**
  * ACCUEIL : mise en ligne / hors ligne / pause, position GPS, secteur courant (bonus,
@@ -80,15 +85,47 @@ export function Home({ app, unread, openNotices, onTab, onNaviguer }: ScreenProp
     if (online) void app.actions.goOffline();
     else void app.actions.goOnline();
   };
+  // Style Verre : la carte satellite derrière tout l'écran, le logo, la gamme en pilule et la
+  // cloche flottent en haut, les commandes rondes dessous ; le contenu défile par-dessus.
+  const verre = useStyleSur() === 'verre';
+  const carteService = (
+    <>
+      <OrionMap origin={position} car={position} traffic={false} zones={zonesCarte} onZone={onNaviguer} basCouvert={verre ? 0.5 : 0.46} />
+      {!verre && <button type="button" className="dv-home-nav" onClick={onNaviguer}><IconCompass size={16} /> {tr('Naviguer')}</button>}
+      {!verre && (
+        <div className="dv-map-chip">
+          <span className="dv-link"><IconPin size={13} /> {zone ? zone.name : tr('Hors secteur tarifé')} · {({ real: tr('GPS'), simulated: tr('GPS simulé'), attente: tr('Recherche du GPS…'), refus: tr('Localisation refusée'), desactive: tr('Localisation désactivée') } as const)[app.gps]}</span>
+        </div>
+      )}
+    </>
+  );
 
   return (
-    <div className="dv-page">
-      <PageHeader marque
+    <div className={`dv-page${verre ? ' v-pro-accueil' : ''}`}>
+      {verre && (
+        <>
+          <div className="v-pro-fond">{carteService}</div>
+          <header className="v-accueil-haut">
+            <span className="v-marque" aria-label="ORION"><LogoGlyph size={40} /></span>
+            <div className="v-accueil-droite">
+              <GlassPillButton icone={<VehiculeChauffeur category={driver.category} largeur={30} />} onClick={() => onTab('profile')}>
+                {livreur ? tr('Livreur moto') : tr('Gamme {0}', [gammesLisibles(driver)])}
+              </GlassPillButton>
+              <GlassPillButton icone={<IconBell size={20} />} badge={unread} onClick={openNotices} libelle={tr('Notifications')} classe="v-cloche-pro" />
+            </div>
+          </header>
+          <CommandesCarte onItineraire={onNaviguer} onBouclier={() => setConfirmSos(true)}
+            libelles={{ itineraire: tr('Naviguer'), bouclier: 'SOS', position: tr('GPS') }} />
+        </>
+      )}
+      <div className={verre ? 'v-pro-defile' : 'contents'}>
+      {verre && <div className="v-pro-espace" aria-hidden="true" />}
+      <PageHeader marque={!verre}
         title={tr('Bonjour {0}', [driver.name.split(' ')[0]])}
         sub={livreur ? tr('{0} · Livreur moto', [driver.matricule]) : tr('{0} · Gamme {1}{2}', [driver.matricule, gammesLisibles(driver), driver.vip ? tr(' · Top Driver') : ''])}
         right={<>
           <LinkPill app={app} />
-          <BellButton count={unread} onClick={openNotices} />
+          {!verre && <BellButton count={unread} onClick={openNotices} />}
           <button className="dv-hero-photo" onClick={() => onTab('profile')} aria-label={tr('Mon profil')}>
             {photo ? <img src={photo} alt="" /> : driver.name.charAt(0).toUpperCase()}
           </button>
@@ -145,14 +182,17 @@ export function Home({ app, unread, openNotices, onTab, onNaviguer }: ScreenProp
         <Raccourci objet="alertes-sos" rang={4} label={tr('SOS')} onClick={() => setConfirmSos(true)} />
       </div>
 
-      <div className="dv-home-map">
-        <OrionMap origin={position} car={position} traffic={false} zones={zonesCarte} onZone={onNaviguer} />
-        {/* La carte d'ORION Pro sert aussi de GPS hors course : zones à forte demande, siège, lieu. */}
-        <button type="button" className="dv-home-nav" onClick={onNaviguer}><IconCompass size={16} /> {tr('Naviguer')}</button>
-        <div className="dv-map-chip">
-          <span className="dv-link"><IconPin size={13} /> {zone ? zone.name : tr('Hors secteur tarifé')} · {({ real: tr('GPS'), simulated: tr('GPS simulé'), attente: tr('Recherche du GPS…'), refus: tr('Localisation refusée'), desactive: tr('Localisation désactivée') } as const)[app.gps]}</span>
-        </div>
-      </div>
+      {/* La carte d'ORION Pro sert aussi de GPS hors course : zones à forte demande, siège, lieu. En
+          Style Verre elle est derrière tout l'écran ; le pod du véhicule prend sa place ici. */}
+      {!verre && <div className="dv-home-map">{carteService}</div>}
+      {verre && (
+        <PodVehicule titre={driver.vehicleModel ?? (livreur ? tr('Scooter électrique') : tr('Véhicule ORION'))} hash={driver.vehiclePlate ?? driver.matricule} sousTitre={driver.matricule}
+          vehicule={livreur ? 'scooter' : 'berline'} compact
+          etat={onTrip ? { libelle: livreur ? tr('En livraison') : tr('En course'), ton: 'bleu' } : online ? { libelle: tr('En ligne'), ton: 'ok' } : paused ? { libelle: tr('En pause'), ton: 'alerte' } : { libelle: tr('Hors ligne'), ton: 'neutre' }}
+          gps={app.gps === 'real' || app.gps === 'simulated'} reseau={app.link === 'online'} reseauLibelle="4G"
+          carte={{ point: position, titre: zone ? zone.name : tr('Hors secteur tarifé'), adresse: ({ real: tr('GPS'), simulated: tr('GPS simulé'), attente: tr('Recherche du GPS…'), refus: tr('Localisation refusée'), desactive: tr('Localisation désactivée') } as const)[app.gps] }}
+          ligneTemps={{ position: (new Date().getHours() * 60 + new Date().getMinutes()) / 1440 }} onOuvrir={onNaviguer} />
+      )}
 
       {lockedZone && <Banner tone="info" icon={<IconPin size={18} />} title={tr('Cantonné au secteur {0}', [lockedZone.name])}>{tr('Décision ORION : vous ne recevez que des courses de ce secteur.')}</Banner>}
       {zone && (zone.driverBonus > 0 || zone.minStandard || zone.surgeManual) && (
@@ -222,6 +262,7 @@ export function Home({ app, unread, openNotices, onTab, onNaviguer }: ScreenProp
           </div>
         }>{tr('Votre position part à la supervision ORION ; vous suivrez en direct la prise en charge.')}</Banner>
       )}
+      </div>
     </div>
   );
 }

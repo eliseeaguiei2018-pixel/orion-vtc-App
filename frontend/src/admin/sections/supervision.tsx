@@ -9,25 +9,22 @@ import { SosCarte, SupervisionMap } from '../SupervisionMap';
 import { LIVE, adminGet, fcfa } from '../api';
 import type { Alert, ContactLigne, ContactUrgence, FleetUnit, Overview, SecurityAttempt, SosDossier, Stats } from '../types';
 import { PodVehicule } from '../../components/PodVehicule';
+import { TuileKpi } from '../../components/verreUi';
 import { Reconstitution } from '../../components/Reconstitution';
 import { zonesDepuisMotif, type ZoneVehicule } from '../../components/PlanVehicule';
-import { AvatarChauffeur, Drawer, Kpi, statusLabel } from '../ui';
+import { AvatarChauffeur, Drawer, statusLabel } from '../ui';
 import { lienTel } from '../../telephone';
 import { Objet, objetUrgence } from '../../components/Vehicules';
 
 export function OverviewSection({ ov, fleet, openAlerts, stats, statsDays, onStatsDays, onAlerte }: { ov: Overview; fleet: FleetUnit[]; openAlerts: Alert[]; stats: Stats | null; statsDays: number; onStatsDays: (d: number) => void; onAlerte?: (id: string) => void }) {
   return (
     <>
-      <section className="adm-kpis">
-        <Kpi label="Courses actives" value={String(ov.rides.active)} sub={`${ov.rides.total} au total`} tone="green" />
-        <Kpi
-          label="Chauffeurs en ligne"
-          value={String(ov.drivers.online)}
-          sub={ov.drivers.muets ? `${ov.drivers.onTrip} en course · ${ov.drivers.muets} sans position récente` : `${ov.drivers.onTrip} en course`}
-          tone={ov.drivers.muets ? 'danger' : 'teal'}
-        />
-        <Kpi label="Revenu (courses)" value={fcfa(ov.finance.revenue)} sub={`Commission ${fcfa(ov.finance.commission)}`} tone="mint" />
-        <Kpi label="Alertes ouvertes" value={String(openAlerts.length)} sub={`${ov.safety.total} au total`} tone={openAlerts.length ? 'danger' : 'muted'} />
+      {/* Style Verre : tuiles « En ligne / Hors ligne » à coche verte et triangle rouge, chiffres fins. */}
+      <section className="adm-kpis v-kpis">
+        <TuileKpi libelle="En ligne" valeur={ov.drivers.online} ton="ok" detail={ov.drivers.muets ? `${ov.drivers.onTrip} en course · ${ov.drivers.muets} sans position récente` : `${ov.drivers.onTrip} en course`} />
+        <TuileKpi libelle="Courses actives" valeur={ov.rides.active} ton="neutre" detail={`${ov.rides.total} au total`} />
+        <TuileKpi libelle="Alertes ouvertes" valeur={openAlerts.length} ton={openAlerts.length ? 'danger' : 'neutre'} detail={`${ov.safety.total} au total`} />
+        <TuileKpi libelle="Revenu des courses" valeur={fcfa(ov.finance.revenue)} ton="neutre" detail={`Commission ${fcfa(ov.finance.commission)}`} />
       </section>
       {stats && <TrendsChart stats={stats} statsDays={statsDays} onStatsDays={onStatsDays} />}
       <div className="adm-card">

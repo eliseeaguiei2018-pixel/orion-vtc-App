@@ -12,29 +12,32 @@
 /* ---------------------------------------------------------------- Jetons (console) */
 :root, :root[data-theme='light'], :root[data-theme='dark'] {
   color-scheme: dark;
-  --a-bg: #0b0b0c; --a-panel: #141416; --a-panel2: #1a1a1d; --a-stroke: rgba(255, 255, 255, 0.09);
-  --a-text: #f4f4f5; --a-muted: #9a9aa1;
-  --a-green: #3ccc6e; --a-green2: #4fd67d; --a-green-txt: #4fd67d;
-  --a-danger: #ff4036; --a-amber: #e8893a; --a-teal: #a98bff; --a-amber-txt: #f0a35e; --a-teal-txt: #b9a8ff;
-  --a-soft: #202024; --a-warn-soft: #2a1d10; --a-danger-soft: #2a1412; --a-violet-soft: #202024;
-  --a-survol: #1a1a1d; --a-filet: rgba(255, 255, 255, 0.09); --a-sur-vert: #0b0b0c; --a-voile: rgba(0, 0, 0, 0.7);
+  --a-bg: var(--dsm-bg-canvas); --a-panel: var(--dsm-bg-surface); --a-panel2: var(--dsm-bg-surface-elevated); --a-stroke: var(--dsm-border-subtle);
+  --a-text: var(--dsm-text-primary); --a-muted: var(--dsm-text-secondary);
+  --a-green: var(--dsm-accent-eco); --a-green2: var(--dsm-accent-eco-soft); --a-green-txt: var(--dsm-accent-eco-soft);
+  --a-danger: var(--dsm-accent-alert); --a-amber: var(--dsm-accent-amber); --a-teal: var(--dsm-accent-amber); --a-amber-txt: #e0a070; --a-teal-txt: #e0a070;
+  --a-soft: var(--dsm-bg-surface-elevated); --a-warn-soft: #2a1d10; --a-danger-soft: #2a1412; --a-violet-soft: var(--dsm-bg-surface-elevated);
+  --a-survol: var(--dsm-bg-surface-elevated); --a-filet: var(--dsm-border-subtle); --a-sur-vert: var(--dsm-bg-canvas); --a-voile: rgba(0, 0, 0, 0.7);
   --a-ombre: 0 24px 60px -30px rgba(0, 0, 0, 0.9);
 
   /* Tableau de bord */
-  --fond: #0b0b0c; --panneau: #141416; --panneau-2: #1a1a1d; --trait: rgba(255, 255, 255, 0.09);
-  --texte: #f4f4f5; --texte-2: #b4b4ba; --muet: #8a8a91;
-  --vert: #f4f4f5; --vert-2: #d9d9de; --vert-plein: #ffffff; --sur-vert: #0b0b0c; --doux: #202024;
-  --violet: #e8893a; --danger: #ff4036; --danger-doux: #2a1412; --ambre: #e8893a; --ambre-doux: #2a1d10; --ambre-plein: #e8893a;
-  --serie-course: #f4f4f5; --serie-livraison: #e8893a;
-  --serie-actuelle: #f4f4f5; --serie-precedente: #6c6c73; --serie-objectif: #9a9aa1;
-  --hausse: #3ccc6e; --baisse: #ff4036; --milieu: #6c6c73;
-  --voile: #1a1a1d; --voile-2: #202024; --bulle: #1a1a1d; --ombre: rgba(0, 0, 0, 0.7);
-  --carte-compte: #141416; --marqueur-bord: #0b0b0c;
-  --puce-course: #f4f4f5; --puce-livraison: #e8893a;
-  --rayon: 24px;
-  --police-titre: 'Inter', -apple-system, 'Helvetica Neue', system-ui, sans-serif;
-  --police: 'Outfit', 'Inter', system-ui, sans-serif;
-  --v-orange: #e8893a; --v-rouge: #ff4036; --v-vert: #3ccc6e; --v-bleu: #3d86f5;
+  --fond: var(--dsm-bg-canvas); --panneau: var(--dsm-bg-surface); --panneau-2: var(--dsm-bg-surface-elevated); --trait: var(--dsm-border-subtle);
+  --texte: var(--dsm-text-primary); --texte-2: #b4b8be; --muet: var(--dsm-text-secondary);
+  --vert: var(--dsm-text-primary); --vert-2: #d9d9de; --vert-plein: #ffffff; --sur-vert: var(--dsm-bg-canvas); --doux: var(--dsm-bg-surface-elevated);
+  --violet: var(--dsm-accent-amber); --danger: var(--dsm-accent-alert); --danger-doux: #2a1412; --ambre: var(--dsm-accent-amber); --ambre-doux: #2a1d10; --ambre-plein: var(--dsm-accent-amber);
+  --serie-course: var(--dsm-text-primary); --serie-livraison: var(--dsm-accent-amber);
+  --serie-actuelle: var(--dsm-text-primary); --serie-precedente: var(--dsm-text-muted); --serie-objectif: var(--dsm-text-secondary);
+  --hausse: var(--dsm-accent-eco); --baisse: var(--dsm-accent-alert); --milieu: var(--dsm-text-muted);
+  --voile: var(--dsm-bg-surface-elevated); --voile-2: #202024; --bulle: var(--dsm-bg-surface-elevated); --ombre: rgba(0, 0, 0, 0.7);
+  --carte-compte: var(--dsm-bg-surface); --marqueur-bord: var(--dsm-bg-canvas);
+  --puce-course: var(--dsm-text-primary); --puce-livraison: var(--dsm-accent-amber);
+  --rayon: var(--dsm-radius-card);
+  --police-titre: var(--dsm-font);
+  --police: var(--dsm-font-body);
+  --v-orange: var(--dsm-accent-amber); --v-rouge: var(--dsm-accent-alert); --v-vert: var(--dsm-accent-eco); --v-bleu: var(--dsm-accent-blue);
+  --verre: var(--dsm-glass-olive); --verre-flou: var(--dsm-glass-olive-blur); --verre-plein: var(--dsm-glass-dark); --verre-bord: var(--dsm-border-highlight);
+  --verre-reflet: var(--dsm-glass-reflet); --text: var(--dsm-text-primary); --text-dim: var(--dsm-text-secondary); --text-faint: var(--dsm-text-muted);
+  --font-display: var(--dsm-font); --font-body: var(--dsm-font-body); --stroke: var(--dsm-border-subtle);
 }
 
 /* ---------------------------------------------------------------- Fonds et typographie */
@@ -145,3 +148,69 @@ strong, b { font-weight: 500; }
 
 /* Curseurs et cases : blancs. */
 input[type='range'], input[type='checkbox'], input[type='radio'] { accent-color: #ffffff; }
+
+/* ==========================================================================================
+   CENTRE DE COMMANDE (tableau de bord, Style Verre v2) — grille bento : télémétrie à gauche
+   (38 %), carte satellite plein cadre à droite (62 %), bandeau de métriques en bas.
+   ========================================================================================== */
+.tb-entete { min-height: 56px; }
+.tb-onglets { border-radius: 999px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--dsm-border-subtle); }
+.tb-onglets > button { font-weight: 400; color: var(--dsm-text-secondary); }
+.tb-onglets > button.on { background: var(--dsm-bg-pill-active); color: #ffffff; }
+.cc { flex: 1; display: grid; grid-template-columns: minmax(0, 38fr) minmax(0, 62fr); gap: 14px; min-height: 0; }
+.cc-gauche { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.cc-droite { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.cc-filtres { display: flex; gap: 8px; flex-wrap: wrap; }
+.cc-filtres .v-pilule { height: 40px; font-size: 13.5px; }
+.cc-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.cc-efficacite .v-chiffre-2 { font-size: 46px; }
+.cc-cible { display: flex; justify-content: space-between; font: 400 12px/1 var(--dsm-font-body); color: var(--dsm-text-secondary); margin-top: 2px; }
+.cc-pods { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.cc-pods .v-pod { margin: 0; }
+.cc-pods .v-pod.on { border-color: rgba(255, 255, 255, 0.55); }
+.cc-pods .v-pod-corps { grid-template-columns: 1fr; }
+.cc-pods .v-pod-etats { flex-direction: row; align-items: center; justify-content: space-between; }
+.cc-carte { position: relative; min-height: 560px; border-radius: var(--dsm-radius-card); overflow: hidden; border: 1px solid var(--dsm-border-subtle); background: var(--dsm-bg-surface); isolation: isolate; }
+.cc-carte .tb-carte-boite { position: absolute; inset: 0; min-height: 0; border: 0; border-radius: 0; }
+.cc-carte .tb-carte-compte { display: none; }
+.cc-carte-haut { position: absolute; z-index: 5; left: 22px; top: 18px; display: flex; flex-direction: column; gap: 12px; pointer-events: none; }
+.cc-carte-haut > * { pointer-events: auto; }
+.cc-carte-haut .v-titre-2 { text-shadow: 0 2px 14px rgba(0, 0, 0, 0.8); }
+.cc-carte-pilules { display: flex; gap: 8px; flex-wrap: wrap; }
+.cc-carte .v-kpi-flottant.cc-kpi-flottant { position: absolute; z-index: 5; right: 22px; top: 56%; width: 240px; margin: 0; transform: rotate(-2deg); }
+.cc-zoom { position: absolute; z-index: 5; left: 22px; bottom: 22px; display: flex; gap: 8px; }
+.cc-zoom button { width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--dsm-border-highlight); background: var(--dsm-glass-pill); color: #ffffff; font: 300 22px/1 var(--dsm-font); display: grid; place-items: center; cursor: pointer; -webkit-backdrop-filter: var(--dsm-glass-pill-blur); backdrop-filter: var(--dsm-glass-pill-blur); }
+.cc-alertes { position: absolute; z-index: 5; right: 22px; top: 18px; width: 300px; }
+.cc-alertes .v-alerte { margin: 0; }
+.cc-alertes.replie .v-alerte { padding-bottom: 12px; }
+.cc-bas { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.cc-bas .v-glass { margin: 0; }
+.cc-communes { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.cc-communes li { display: grid; grid-template-columns: 110px 1fr auto; gap: 12px; align-items: center; font: 400 13px/1 var(--dsm-font-body); }
+.cc-commune-nom { color: var(--dsm-text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cc-commune-barre { display: flex; gap: 2px; height: 8px; }
+.cc-commune-barre i { display: block; height: 100%; border-radius: 2px; min-width: 0; }
+.cc-commune-barre i.dispo { background: var(--dsm-accent-eco); }
+.cc-commune-barre i.course { background: #ffffff; }
+.cc-commune-barre i.demande { background: var(--dsm-accent-amber); }
+.cc-commune-val { color: var(--dsm-text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cc-commune-val b { color: var(--dsm-accent-amber); font-weight: 400; }
+.cc-part { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; font: 400 12.5px/1 var(--dsm-font-body); color: var(--dsm-text-secondary); margin: 2px 0 6px; }
+.cc-part i { display: block; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.cc-part i b { display: block; height: 100%; background: var(--dsm-accent-amber); border-radius: 3px; }
+/* Véhicules sur la carte : disque blanc à flèche de cap ; le véhicule choisi gagne un halo pointillé. */
+.tb-vehicule { width: 18px; height: 18px; background: #ffffff; border: 1.5px solid rgba(0, 0, 0, 0.6); color: #0b0c0e; cursor: pointer; }
+.tb-vehicule svg { width: 11px; height: 11px; }
+.tb-vehicule.course { background: var(--dsm-accent-amber); }
+.tb-vehicule.on { position: relative; width: 30px; height: 30px; background: rgba(190, 200, 200, 0.5); border-color: rgba(255, 255, 255, 0.6); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.tb-vehicule.on::before { content: ''; position: absolute; inset: -22px; border-radius: 50%; border: 1.5px dashed rgba(255, 255, 255, 0.8); animation: v-halo 12s linear infinite; }
+.tb-vehicule.on svg { color: #ffffff; width: 14px; height: 14px; }
+@keyframes v-halo { to { transform: rotate(360deg); } }
+/* Alertes SOS sur les cartes de la console : disque rouge de verre, halo pointillé. */
+.adm-ml-alerte { width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255, 120, 110, 0.6); background: rgba(229, 72, 77, 0.35); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 0 6px var(--dsm-accent-alert-halo); cursor: pointer; position: relative; animation: none; }
+.adm-ml-alerte::before { content: ''; position: absolute; inset: -22px; border-radius: 50%; border: 1.5px dashed rgba(229, 72, 77, 0.85); animation: v-halo 10s linear infinite; }
+.adm-ml-alerte::after { content: ''; position: absolute; left: 50%; top: 50%; width: 14px; height: 12px; transform: translate(-50%, -50%); background: var(--dsm-accent-alert); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+@media (max-width: 1100px) { .cc { grid-template-columns: 1fr; } .cc-carte { min-height: 460px; } .cc-bas { grid-template-columns: 1fr; } }
+.adm-kpis.v-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.adm-kpis.v-kpis .v-kpi-val { font-size: 34px; }
+@media (max-width: 900px) { .adm-kpis.v-kpis { grid-template-columns: 1fr 1fr; } }

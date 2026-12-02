@@ -14,6 +14,8 @@ import { Objectifs } from './Objectifs';
 import type { CourseActive, EntreeJournal, EtatTableau, VehiculeFlotte } from './types';
 import { EnrolementAppareil, LigneAppareil, estAppEmballee, useEtatAppareil, type ClassesFormulaire } from '../appareil';
 import { BoutonInstaller } from '../pwa';
+import { CommandCenter, familleDe, type FiltreFlotte } from './CommandCenter';
+import { enregistrerCarte } from '../components/carteCommandes';
 
 /**
  * TABLEAU DE BORD ORION : une interface à part, pensée pour l'écran de la salle de
@@ -201,18 +203,19 @@ function useTableauDirect(onAnalyse: (f: (n: number) => number) => void) {
 }
 
 function VueDirect({ etat, journal, nouveaux, debit, maintenant, theme }: { etat: EtatTableau | null; journal: EntreeJournal[]; nouveaux: Set<string>; debit: number; maintenant: Date; theme: Theme }) {
+  // Centre de commande : véhicule choisi sur la carte (ou dans un pod) et famille filtrée.
+  const [selection, setSelection] = useState<string | null>(null);
+  const [filtre, setFiltre] = useState<FiltreFlotte>('tous');
   if (!etat) return <div className="tb-chargement">Chargement du tableau de bord…</div>;
+  const carte = (
+    <CarteFlotte key={theme} theme={theme} flotte={etat.flotte} courses={etat.coursesActives} masse={etat.carte?.mode === 'masse' ? etat.carte : null}
+      enService={etat.conducteurs.enLigne} enCoursTotal={etat.enDirect.courses + etat.enDirect.livraisons}
+      selection={selection} onSelect={setSelection} filtre={filtre === 'tous' ? undefined : (v) => familleDe(v) === filtre} />
+  );
   return (
-        <main className="tb-grille">
-          <Tuiles e={etat} />
-          <section className="tb-panneau tb-carte" aria-label="Carte de la flotte en direct">
-            <div className="tb-panneau-h">
-              <h2>Flotte en direct · Abidjan</h2>
-              <Legende />
-            </div>
-            <CarteFlotte key={theme} theme={theme} flotte={etat.flotte} courses={etat.coursesActives} masse={etat.carte?.mode === 'masse' ? etat.carte : null}
-              enService={etat.conducteurs.enLigne} enCoursTotal={etat.enDirect.courses + etat.enDirect.livraisons} />
-          </section>
+    <CommandCenter etat={etat} maintenant={maintenant} carte={carte} selection={selection} onSelection={setSelection} filtre={filtre} onFiltre={setFiltre}
+      bas={(
+        <main className="tb-grille cc-journal">
           <section className="tb-panneau tb-journal" aria-label="Journal d'activité">
             <div className="tb-panneau-h">
               <h2>Activité en direct</h2>
@@ -237,6 +240,7 @@ function VueDirect({ etat, journal, nouveaux, debit, maintenant, theme }: { etat
             <Paiements paiements={etat.paiements} />
           </section>
         </main>
+      )} />
   );
 }
 
@@ -299,7 +303,7 @@ function Tuile({ libelle, valeur, detail, ton, icone }: {
   );
 }
 
-function Tuiles({ e }: { e: EtatTableau }) {
+export function Tuiles({ e }: { e: EtatTableau }) {
   const a = e.aujourdhui;
   const s = e.securite;
   return (
@@ -323,7 +327,7 @@ function Tuiles({ e }: { e: EtatTableau }) {
 
 /* ------------------------------ Carte de flotte ------------------------------ */
 
-function Legende() {
+export function Legende() {
   return (
     <div className="tb-legende">
       <span><i className="pastille libre" />Disponible</span>
@@ -369,8 +373,12 @@ function pointsGeoJSON(points: Array<[number, number] | [number, number, number]
   };
 }
 
-function CarteFlotte({ flotte, courses, theme, masse, enService, enCoursTotal }: {
+function CarteFlotte({ flotte, courses, theme, masse, enService, enCoursTotal, selection = null, onSelect, filtre }: {
   flotte: VehiculeFlotte[]; courses: CourseActive[]; theme: Theme; masse: Masse | null; enService: number; enCoursTotal: number;
+  /** Véhicule choisi (halo pointillé, carte centrée) ; un clic sur un véhicule le choisit. */
+  selection?: string | null; onSelect?: (id: string | null) => void;
+  /** Famille affichée (berlines, scooters, cargos) ; sans filtre, toute la flotte. */
+  filtre?: (v: VehiculeFlotte) => boolean;
 }) {
   const boite = useRef<HTMLDivElement>(null);
   const carte = useRef<CarteML | null>(null);
@@ -379,6 +387,8 @@ function CarteFlotte({ flotte, courses, theme, masse, enService, enCoursTotal }:
   const [prete, setPrete] = useState(false);
   const [indispo, setIndispo] = useState(false);
   const config = useMemo(() => getVectorConfig(), []);
+  const onSelectRef = useRef(onSelect);
+  onSelectRef.current = onSelect;
 
   useEffect(() => {
     if (!config) { setIndispo(true); return; }
@@ -420,10 +430,17 @@ function CarteFlotte({ flotte, courses, theme, masse, enService, enCoursTotal }:
           'circle-color': ['match', ['get', 'livraison'], 1, T.livraison, T.enCourse] as unknown as string, 'circle-opacity': 0.9,
         } });
         // Feux tricolores du district et postes de péage, comme dans les apps et la console.
-        ajouterFeuxEtPeages(m, theme !== 'light', [config.policesLocales ? 'NotoSansRegular' : 'Noto Sans Regular']);
+        ajouterFeuxEtPeages(m, theme !== 'light', [config.policesLocales ? 'NotoSansRegular' : 'Noto Sans Regular'], theme === 'light' ? undefined : 17);
         // Mêmes lieux que l'app cliente : banques, sièges, écoles, commerces, immeubles nommés.
         if (config.lieuxIndex) comblerCarte(m, () => annule);
         carte.current = m;
+        // Les boutons + ⊕ − du Centre de commande pilotent cette carte.
+        enregistrerCarte({
+          zoomer: (d) => m.zoomTo(m.getZoom() + d, { duration: 320 }),
+          recentrer: () => m.easeTo({ center: [-3.995, 5.333], zoom: 11.9, pitch: 40, bearing: 0, duration: 800 }),
+          nord: () => m.resetNorth({ duration: 500 }),
+          basculerVue: () => m.easeTo({ pitch: m.getPitch() > 20 ? 0 : 50, duration: 700 }),
+        });
         setPrete(true);
       });
       // Une tuile qui échoue (réseau passager, serveur de tuiles chargé) ne condamne pas
@@ -431,11 +448,11 @@ function CarteFlotte({ flotte, courses, theme, masse, enService, enCoursTotal }:
       // bout de 12 s, et le message disparaît dès qu'elle se charge. Avant, une seule
       // tuile en échec au démarrage masquait la carte pour toute la séance.
       let chargee = false;
-      const delai = window.setTimeout(() => { if (!chargee) setIndispo(true); }, 12_000);
+      const delai = window.setTimeout(() => { if (!chargee) setIndispo(true); }, 20_000);
       m.once('load', () => { chargee = true; window.clearTimeout(delai); setIndispo(false); });
       m.once('remove', () => window.clearTimeout(delai));
     }).catch(() => setIndispo(true));
-    return () => { annule = true; carte.current?.remove(); carte.current = null; marqueurs.current.clear(); };
+    return () => { annule = true; enregistrerCarte(null); carte.current?.remove(); carte.current = null; marqueurs.current.clear(); };
   }, [config, theme]);
 
   // Trajets en cours (en mode masse, des centaines de tracés superposés ne se lisent plus :
@@ -462,24 +479,38 @@ function CarteFlotte({ flotte, courses, theme, masse, enService, enCoursTotal }:
     void chargerML().then((ml) => {
       const vus = new Set<string>();
       for (const v of flotte) {
+        if (filtre && !filtre(v)) continue;
         vus.add(v.id);
         let mk = marqueurs.current.get(v.id);
         if (!mk) {
-          const el = document.createElement('div');
+          const el = document.createElement('button');
+          el.type = 'button';
           el.className = 'tb-vehicule';
           el.innerHTML = v.moto ? SVG_SCOOTER : SVG_VOITURE;
+          el.addEventListener('click', (ev) => { ev.stopPropagation(); onSelectRef.current?.(el.classList.contains('on') ? null : v.id); });
           mk = new ml.Marker({ element: el }).setLngLat([v.lng, v.lat]).addTo(m);
           marqueurs.current.set(v.id, mk);
         }
         const el = mk.getElement();
         el.classList.toggle('course', v.enCourse);
         el.classList.toggle('moto', v.moto);
+        el.classList.toggle('on', v.id === selection);
         el.title = `${v.nom} · ${v.moto ? 'coursier moto' : `gamme ${v.categorie}`} · ${v.enCourse ? 'en course' : 'disponible'}`;
+        el.setAttribute('aria-label', el.title);
         mk.setLngLat([v.lng, v.lat]);
       }
       for (const [id, mk] of marqueurs.current) if (!vus.has(id)) { mk.remove(); marqueurs.current.delete(id); }
     });
-  }, [flotte, prete]);
+  }, [flotte, prete, selection, filtre]);
+
+  // Véhicule choisi : la carte vient se poser sur lui.
+  useEffect(() => {
+    const m = carte.current;
+    if (!m || !prete || !selection) return;
+    const v = flotte.find((x) => x.id === selection);
+    if (v) m.easeTo({ center: [v.lng, v.lat], zoom: Math.max(m.getZoom(), 13.8), duration: 900 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selection, prete]);
 
   return (
     <div className="tb-carte-boite">

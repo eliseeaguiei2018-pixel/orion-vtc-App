@@ -42,7 +42,7 @@ const COULEURS = {
 };
 const ALERTES_ANIMEES = 12;
 const RECENTRER_SI_MOINS_DE = 6;
-const DELAI_TUILES_MS = 12_000;
+const DELAI_TUILES_MS = 20_000;
 
 const flotteGeoJSON = (fleet: FleetUnit[]) => ({
   type: 'FeatureCollection' as const,
@@ -91,7 +91,7 @@ export function useCarteReelle(boite: React.RefObject<HTMLDivElement | null>, th
         boite.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
         initRef.current(m);
         // Feux tricolores du district et postes de péage, comme dans les apps.
-        ajouterFeuxEtPeages(m, theme !== 'light', [config.policesLocales ? 'NotoSansRegular' : 'Noto Sans Regular']);
+        ajouterFeuxEtPeages(m, theme !== 'light', [config.policesLocales ? 'NotoSansRegular' : 'Noto Sans Regular'], theme === 'light' ? undefined : 17);
         // Mêmes lieux que l'app cliente : banques, sièges, écoles, commerces, immeubles nommés.
         if (config.lieuxIndex) comblerCarte(m, () => annule);
         carte.current = m;

@@ -34,41 +34,44 @@
   --font-body: 'Outfit', 'Inter', system-ui, sans-serif;
   --font-display: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', system-ui, sans-serif;
 
-  --rappel: #0b0b0c;
-  --bg: #0b0b0c; --bg-0: #0b0b0c; --bg-1: #0b0b0c; --bg-2: #141416; --plein: #141416;
-  --surface: #141416; --surface-2: #1b1b1e;
-  --stroke: rgba(255, 255, 255, 0.08); --stroke-strong: rgba(255, 255, 255, 0.14);
-  --text: #f4f4f5; --text-dim: #9a9aa1; --text-faint: #6c6c73; --muted: #6c6c73;
-  --sheet-grad: #141416; --toast-bg: #1b1b1e; --photo-grad: #141416; --onb-grad: #0b0b0c; --splash-grad: #0b0b0c;
+  --rappel: var(--dsm-bg-canvas);
+  --bg: var(--dsm-bg-canvas); --bg-0: var(--dsm-bg-canvas); --bg-1: var(--dsm-bg-canvas); --bg-2: var(--dsm-bg-surface); --plein: var(--dsm-bg-surface);
+  --surface: var(--dsm-bg-surface); --surface-2: var(--dsm-bg-surface-elevated);
+  --stroke: var(--dsm-border-subtle); --stroke-strong: var(--dsm-border-highlight);
+  --text: var(--dsm-text-primary); --text-dim: var(--dsm-text-secondary); --text-faint: var(--dsm-text-muted); --muted: var(--dsm-text-muted);
+  --sheet-grad: var(--dsm-bg-surface); --toast-bg: var(--dsm-bg-surface-elevated); --photo-grad: var(--dsm-bg-surface); --onb-grad: var(--dsm-bg-canvas); --splash-grad: var(--dsm-bg-canvas);
   --splash-word-grad: linear-gradient(#fff, #fff);
-  --phone-ring: 0 0 0 10px #141416, 0 0 0 11px #1b1b1e;
+  --phone-ring: 0 0 0 10px var(--dsm-bg-surface), 0 0 0 11px var(--dsm-bg-surface-elevated);
   --shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.9);
   --elev-1: 0 1px 2px rgba(0, 0, 0, 0.5); --elev-2: 0 18px 44px -24px rgba(0, 0, 0, 0.9);
   --remplissage: rgba(255, 255, 255, 0.08); --remplissage-2: rgba(255, 255, 255, 0.13);
   --surbrillance: rgba(255, 255, 255, 0.09); --chevron: #55555c;
 
-  /* États : les trois couleurs du style, posées sur le noir. */
-  --v-orange: #e8893a; --v-rouge: #ff4036; --v-vert: #3ccc6e; --v-bleu: #3d86f5; --v-rose: #e2638e;
-  --danger: #ff4036; --danger-deep: #ff4036; --danger-ink: #ff6b62; --danger-soft: #2a1412;
-  --gold: #e8893a; --warn-ink: #f0a35e; --warn-soft: #2a1d10; --violet: #a98bff;
-  --ios-vert: #3ccc6e; --ios-rouge: #ff4036; --ios-orange: #e8893a; --ios-bleu: #3d86f5;
+  /* États : émeraude (en ligne, électrique), corail (alerte), cuivre (comparaison), bleu (en course). */
+  --v-orange: var(--dsm-accent-amber); --v-rouge: var(--dsm-accent-alert); --v-vert: var(--dsm-accent-eco); --v-bleu: var(--dsm-accent-blue); --v-rose: #e2638e;
+  --danger: var(--dsm-accent-alert); --danger-deep: var(--dsm-accent-alert); --danger-ink: var(--dsm-accent-alert-bright); --danger-soft: #2a1412;
+  --gold: var(--dsm-accent-amber); --warn-ink: #e0a070; --warn-soft: #2a1d10; --violet: #a98bff;
+  --ios-vert: var(--dsm-accent-eco); --ios-rouge: var(--dsm-accent-alert); --ios-orange: var(--dsm-accent-amber); --ios-bleu: var(--dsm-accent-blue);
 
-  /* Verre fumé : fond sombre, flou profond, liseré clair sur l'arête haute. */
-  --verre: rgba(22, 23, 24, 0.5);
-  --verre-dense: rgba(16, 16, 18, 0.82);
-  --verre-bord: rgba(255, 255, 255, 0.13);
-  --verre-reflet: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+  /* Verre dépoli teinté olive : fond + flou, liseré clair sur l'arête haute. */
+  --verre: var(--dsm-glass-olive);
+  --verre-flou: var(--dsm-glass-olive-blur);
+  --verre-dense: var(--dsm-glass-dark);
+  --verre-plein: var(--dsm-glass-dark);
+  --verre-pilule: var(--dsm-glass-pill);
+  --verre-bord: var(--dsm-border-highlight);
+  --verre-reflet: var(--dsm-glass-reflet), inset 0 -1px 0 rgba(0, 0, 0, 0.35);
   --verre-ombre: 0 26px 60px -28px rgba(0, 0, 0, 0.95), 0 2px 8px rgba(0, 0, 0, 0.35);
-  --bulle-fond: rgba(24, 25, 27, 0.56); --bulle-bord: rgba(255, 255, 255, 0.12);
+  --bulle-fond: var(--dsm-glass-pill); --bulle-bord: var(--dsm-border-highlight);
   --verre-irise: conic-gradient(from 200deg at 50% 50%,
-    rgba(255, 140, 90, 0.55), rgba(130, 200, 255, 0.45) 22%, rgba(255, 255, 255, 0.10) 40%,
-    rgba(255, 215, 140, 0.45) 60%, rgba(120, 170, 255, 0.40) 78%, rgba(255, 140, 90, 0.55));
+    rgba(255, 140, 90, 0.45), rgba(130, 200, 255, 0.38) 22%, rgba(255, 255, 255, 0.10) 40%,
+    rgba(255, 215, 140, 0.38) 60%, rgba(120, 170, 255, 0.34) 78%, rgba(255, 140, 90, 0.45));
 }
 /* La couleur choisie reste celle du client (sélection, tracé) ; par défaut, l'orange du style. */
 :root[data-accent='vert'] {
-  --green: #e8893a; --green-bright: #f0a35e; --green-deep: #c86f24; --accent-ink: #f0a35e;
-  --accent-fill: #e8893a; --accent-soft: #2a1d10; --accent-shade: #2a1d10;
-  --accent-rgb: 232, 137, 58; --accent-bright-rgb: 240, 163, 94; --accent-dark: #c86f24; --accent-darker: #8a4a14; --btn-on: #0b0b0c;
+  --green: #C97A4B; --green-bright: #E0A070; --green-deep: #A8603A; --accent-ink: #E0A070;
+  --accent-fill: #C97A4B; --accent-soft: #2a1d10; --accent-shade: #2a1d10;
+  --accent-rgb: 201, 122, 75; --accent-bright-rgb: 224, 160, 112; --accent-dark: #A8603A; --accent-darker: #6E3E22; --btn-on: #0b0b0c;
 }
 
 /* ---------------------------------------------------------------- Fonds et typographie */
@@ -117,9 +120,9 @@ strong, b { font-weight: 500; }
     var(--verre);
   border: 1px solid var(--verre-bord);
   box-shadow: var(--verre-reflet), var(--verre-ombre);
-  -webkit-backdrop-filter: blur(40px) saturate(1.3); backdrop-filter: blur(40px) saturate(1.3);
+  -webkit-backdrop-filter: var(--verre-flou); backdrop-filter: var(--verre-flou);
 }
-.verre-carte { border-radius: 28px; }
+.verre-carte { border-radius: var(--dsm-radius-card); }
 .verre-carte::before, :root .sheet::before, :root .course-retour::before, :root .dv-ride-sheet::before {
   content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none; opacity: 0.5;
   background: var(--verre-irise);
@@ -382,11 +385,8 @@ strong, b { font-weight: 500; }
    d'Abidjan : le verre a enfin quelque chose à laisser voir. */
 :root, :root[data-theme='dark'], :root:not([data-theme='light']) {
   --fond-verre: url('/rendus/verre/fond-abidjan.webp');
-  --verre: rgba(20, 22, 22, 0.52);
-  --verre-dense: rgba(14, 15, 16, 0.78);
-  --verre-plein: rgba(22, 24, 24, 0.72);
-  --surface: rgba(24, 26, 26, 0.62); --surface-2: rgba(34, 36, 36, 0.7);
-  --sheet-grad: rgba(16, 17, 18, 0.74); --toast-bg: rgba(24, 25, 27, 0.8);
+  --surface: var(--dsm-glass-dark); --surface-2: rgba(36, 40, 38, 0.74);
+  --sheet-grad: var(--dsm-glass-olive); --toast-bg: var(--dsm-glass-dark);
 }
 html, body { background: #0b0b0c; }
 body::before {
@@ -437,9 +437,19 @@ body::before {
 :root .carte-moi::before { background: rgba(255, 255, 255, 0.16); }
 /* La mention du fond de carte : discrète, en bas. */
 :root .carte-reelle .maplibregl-ctrl-top-left { top: auto; bottom: calc(96px + env(safe-area-inset-bottom)); }
+/* Écrans plein-carte : la mention remonte sous la rangée de commandes, à gauche, pour ne pas
+   passer sous les cartes de verre du bas. */
+:root .v-accueil .carte-reelle .maplibregl-ctrl-top-left, :root .v-suivi .carte-reelle .maplibregl-ctrl-top-left, :root .v-pro-accueil .carte-reelle .maplibregl-ctrl-top-left {
+  top: calc(max(18px, env(safe-area-inset-top)) + 126px); bottom: auto; left: 12px;
+}
+:root .v-accueil .carte-reelle .maplibregl-ctrl-attrib, :root .v-suivi .carte-reelle .maplibregl-ctrl-attrib, :root .v-pro-accueil .carte-reelle .maplibregl-ctrl-attrib {
+  background: var(--dsm-glass-pill); border: 1px solid var(--dsm-border-subtle); -webkit-backdrop-filter: var(--dsm-glass-pill-blur); backdrop-filter: var(--dsm-glass-pill-blur);
+}
+/* La pilule « via … » descend sous les commandes et laisse la place au bouton SOS à droite. */
+:root .v-suivi .carte-ponts { top: calc(max(18px, env(safe-area-inset-top)) + 128px); max-width: 58%; background: var(--dsm-glass-pill); border: 1px solid var(--dsm-border-subtle); -webkit-backdrop-filter: var(--dsm-glass-pill-blur); backdrop-filter: var(--dsm-glass-pill-blur); }
 /* Commandes rondes : une rangée sous la barre du haut, de bord à bord. */
 .v-carte-commandes { top: calc(max(18px, env(safe-area-inset-top)) + 70px); inset-inline: 12px; justify-content: space-between; gap: 6px; }
-.v-carte-commandes button { width: 44px; height: 44px; background: rgba(40, 46, 44, 0.5); border-color: rgba(255, 255, 255, 0.2); }
+.v-carte-commandes button { width: 44px; height: 44px; background: var(--dsm-glass-pill); border-color: var(--dsm-border-highlight); -webkit-backdrop-filter: var(--dsm-glass-pill-blur); backdrop-filter: var(--dsm-glass-pill-blur); }
 .v-carte-commandes button:disabled { opacity: 0.45; }
 @media (max-width: 360px) { .v-carte-commandes button { width: 40px; height: 40px; } }
 
@@ -451,11 +461,11 @@ body::before {
   display: flex; align-items: center; justify-content: space-between; gap: 10px; pointer-events: none;
 }
 .v-accueil-haut > * { pointer-events: auto; }
-.v-accueil-haut .logo-app { width: 42px; height: 42px; filter: grayscale(1) brightness(1.3) contrast(1.1) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.7)); }
+.v-accueil-haut .v-marque { color: #ffffff; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.7)); display: grid; }
 .v-accueil-droite { display: flex; align-items: center; gap: 8px; }
 .v-pilule-service, .v-cloche {
   display: inline-flex; align-items: center; gap: 8px; height: 48px; border-radius: 999px; padding: 0 16px; border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(40, 46, 44, 0.5); color: var(--text); font: 400 15px/1 var(--font-body); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
+  background: var(--dsm-glass-pill); color: var(--text); font: 400 15px/1 var(--font-body); -webkit-backdrop-filter: var(--dsm-glass-pill-blur); backdrop-filter: var(--dsm-glass-pill-blur);
   box-shadow: var(--verre-reflet); cursor: pointer; transition: transform 0.4s var(--ease-ressort);
 }
 .v-pilule-service:active, .v-cloche:active { transform: scale(0.95); transition-duration: 0.12s; }
@@ -508,6 +518,9 @@ body::before {
   display: flex; flex-direction: column; gap: 10px; max-height: calc(100% - 200px); overflow-y: auto; scrollbar-width: none;
 }
 .v-flottant::-webkit-scrollbar { display: none; }
+/* Volet « Détails » ouvert : la pile flottante s'efface derrière lui. */
+.v-flottant { transition: opacity 0.3s, transform 0.45s var(--ease-out); }
+.v-flottant.v-replie { opacity: 0; pointer-events: none; transform: translateY(24px); }
 .v-flottant .v-camera { width: 78%; margin: 0; }
 .v-flottant .v-pod { margin: 0; }
 .v-detail-bouton { align-self: center; height: 40px; padding: 0 18px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(30, 34, 33, 0.6); color: var(--text); font: 400 14px/1 var(--font-body); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
@@ -515,3 +528,31 @@ body::before {
 :root .v-suivi .sheet.v-cachee { transform: translateY(110%); opacity: 0; pointer-events: none; transition: transform 0.45s var(--ease-out), opacity 0.3s; }
 :root .v-suivi .sheet { transition: transform 0.45s var(--ease-out), opacity 0.3s; max-height: 72%; overflow-y: auto; }
 :root .v-suivi .sheet .grabber { cursor: pointer; }
+
+/* ---------------------------------------------------------------- Suivi : caméra et KPI côte à côte */
+.v-flottant-ligne { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 10px; align-items: stretch; }
+.v-flottant-ligne .v-camera { width: auto; }
+.v-flottant-ligne .v-kpi-flottant { justify-content: space-between; }
+@media (max-width: 360px) { .v-flottant-ligne { grid-template-columns: 1fr; } }
+
+/* ---------------------------------------------------------------- ORION Pro : accueil plein-carte */
+:root .dv-page.v-pro-accueil { position: relative; padding: 0; overflow: hidden; gap: 0; }
+.v-pro-fond { position: absolute; inset: 0; z-index: 0; }
+.v-pro-fond .map-wrap { position: absolute; inset: 0; }
+.v-pro-accueil .v-accueil-haut { z-index: 30; }
+.v-pro-accueil .v-carte-commandes { z-index: 30; }
+.v-pro-defile {
+  position: absolute; inset: 0; z-index: 10; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 14px;
+  padding: 0 14px calc(104px + env(safe-area-inset-bottom));
+}
+.v-pro-defile::-webkit-scrollbar { display: none; }
+/* Ce qui se trouve au-dessus du contenu (espace vide) laisse passer les gestes vers la carte. */
+.v-pro-espace { flex: none; height: 46vh; pointer-events: none; }
+.v-pro-defile > *:not(.v-pro-espace) { pointer-events: auto; }
+:root .v-pro-accueil .dv-hero { padding-top: 12px; }
+:root .v-pro-accueil .dv-go-card, :root .v-pro-accueil .dv-hero, :root .v-pro-accueil .card, :root .v-pro-accueil .dv-stat, :root .v-pro-accueil .dv-banner, :root .v-pro-accueil .dv-item {
+  -webkit-backdrop-filter: var(--verre-flou); backdrop-filter: var(--verre-flou); background: var(--verre);
+}
+.v-cloche-pro { width: 44px; padding: 0; justify-content: center; }
+/* Le chauffeur est le véhicule : un seul repère sur sa carte (pas de disque de départ en plus). */
+.v-pro-accueil .carte-depart { display: none; }

@@ -188,7 +188,7 @@ export function CarteReelle({ origin, destination, stops = [], car, vehicle = 'c
           });
         }
         // Feux tricolores du district et postes de péage (visibles en zoomant).
-        ajouterFeuxEtPeages(m, resolved !== 'light', [config.policesLocales ? 'NotoSansRegular' : 'Noto Sans Regular']);
+        ajouterFeuxEtPeages(m, resolved !== 'light', [config.policesLocales ? 'NotoSansRegular' : 'Noto Sans Regular'], verre ? 17 : undefined);
         // Carte « comblée » : dès que l'index des lieux est chargé, la carte affiche tous ses
         // lieux et masque ceux des tuiles (un sous-ensemble du même répertoire).
         if (config.lieuxIndex) comblerCarte(m, () => annule);

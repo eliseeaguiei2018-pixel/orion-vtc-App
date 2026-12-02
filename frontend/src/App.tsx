@@ -8,12 +8,13 @@ import {
   IconGem, IconGlobe, IconLeaf, IconMessage, IconMinus,
   IconPhone, IconPin, IconPlus, IconRing, IconSearch, IconShare,
   IconShield, IconShieldCheck, IconMedical, IconStar, IconTraffic, IconWallet, IconSablier, IconPeage, } from './icons';
-import { LogoApp } from './components/Logo';
+import { LogoApp, LogoGlyph } from './components/Logo';
 import { LockScreen } from './components/Verrou';
 import { heureLocale, libelleQuand, programmerCourse } from './programmees';
 import { PodVehicule } from './components/PodVehicule';
 import { CommandesCarte } from './components/CommandesCarte';
 import { CarteCamera } from './components/Reconstitution';
+import { FloatingKpiCard } from './components/verre/GlassCard';
 import { NavBas, ONGLETS, type Onglet } from './components/NavBas';
 import { ServicesScreen } from './components/ServicesScreen';
 import { GalerieVehicule } from './components/GalerieVehicule';
@@ -1127,7 +1128,7 @@ export function App() {
             carPos={carPos} setCarPos={setCarPos} setPhase={setTripPhase} live={live} rideId={rideId} stops={stops} codeTest={busId ? busCode : null}
             onAjouterArret={() => ouvrirChoix('arret', 'tracking')} arretPropose={arretPropose}
             onArretTraite={(p) => { if (p) { setStops((s) => [...s, p]); showToast(tx('arretAjouteOk')); } setArretPropose(null); }}
-            passager={passager} commandePar={profil?.name ?? ''} destinataire={mode === 'delivery' ? livraison?.destinataire ?? null : null} trafic={quote?.trafficLevel}
+            passager={passager} commandePar={profil?.name ?? ''} destinataire={mode === 'delivery' ? livraison?.destinataire ?? null : null} trafic={quote?.trafficLevel} montant={quote?.amount ?? null}
             pause={controleOuvert || (sosOuvert && modeLocal())}
             onSos={triggerSos} onShare={() => void partagerTrajet()} onArrived={() => setScreen('payment')}
             onCancel={cancelCurrentRide}
@@ -1884,7 +1885,7 @@ function AccueilVerre({ announce, closed, deliveryOff, city, depart, centre, onL
     <div className="screen v-accueil">
       <OrionMap origin={centre} basCouvert={0.42} />
       <header className="v-accueil-haut">
-        <LogoApp size={42} />
+        <span className="v-marque" aria-label="ORION"><LogoGlyph size={40} /></span>
         {TEMPS_REEL && <span className="test-reel-badge">Test temps réel</span>}
         <div className="v-accueil-droite">
           <button type="button" className="v-pilule-service" onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-haspopup="menu">
@@ -1906,7 +1907,7 @@ function AccueilVerre({ announce, closed, deliveryOff, city, depart, centre, onL
         </>
       )}
       <CommandesCarte onItineraire={onSearch} onBouclier={() => onNav('assurance')} onPosition={onLocaliser}
-        libelles={{ itineraire: t('acc_ou'), bouclier: t('menu_insurance'), position: t('acc_position') }} />
+        libelles={{ itineraire: t('acc_ou'), bouclier: t('ins_toggle'), position: t('acc_position') }} />
       <div className="v-accueil-bas">
         {closed && (
           <div className="v-accueil-avis verre-carte" role="alert">
@@ -2598,7 +2599,7 @@ function SearchingScreen({ origin, destination, mode = 'ride', enVoiture = false
 }
 
 /* ----------------------------- Tracking ------------------------------ */
-function TrackingScreen({ origin, destination, driver, tier, phase, mode = 'ride', enVoiture = false, carPos, setCarPos, setPhase, live, rideId, stops, codeTest = null, pause = false, passager = null, commandePar = '', destinataire = null, trafic, onSos, onShare, onArrived, onCancel, onReassigned, onServerCancel, onMessage, messages, onAjouterArret, arretPropose = null, onArretTraite, visible = true, onReduire, onAttention, onEtat }: {
+function TrackingScreen({ origin, destination, driver, tier, phase, mode = 'ride', enVoiture = false, carPos, setCarPos, setPhase, live, rideId, stops, codeTest = null, pause = false, passager = null, commandePar = '', destinataire = null, trafic, montant = null, onSos, onShare, onArrived, onCancel, onReassigned, onServerCancel, onMessage, messages, onAjouterArret, arretPropose = null, onArretTraite, visible = true, onReduire, onAttention, onEtat }: {
   /** L'écran est à l'avant (sinon la course tourne en arrière-plan, écran caché). */
   visible?: boolean; onReduire?: () => void; onAttention?: () => void; onEtat?: (e: { nonLus: number }) => void;
   /** Arrêt ajouté après la commande : ouvrir le choix du lieu, lieu choisi, fin (ajouté ou non). */
@@ -2610,6 +2611,8 @@ function TrackingScreen({ origin, destination, driver, tier, phase, mode = 'ride
   destinataire?: { nom: string; telephone: string } | null;
   /** Trafic du devis (fluide, dense, bouchon) : il allonge le temps d'approche affiché. */
   trafic?: string;
+  /** Montant du devis : affiché dans la carte flottante du Style Verre. */
+  montant?: number | null;
   carPos: LatLng | null; setCarPos: (p: LatLng) => void; setPhase: (p: TripPhase) => void;
   /** Course simulée en attente : le contrôle de sécurité ou le SOS est à l'écran. */
   pause?: boolean;
@@ -2768,10 +2771,16 @@ function TrackingScreen({ origin, destination, driver, tier, phase, mode = 'ride
       {verre && <CommandesCarte onItineraire={onAjouterArret} onBouclier={onSos} libelles={{ itineraire: t('arr_ajouter'), bouclier: 'SOS' }} />}
       <div style={{ flex: 1 }} />
       {verre && (
-        <div className="v-flottant">
-          {/* Caméra de bord : la scène 3D du véhicule, comme la « Live Webcam » de la console de référence. */}
-          <CarteCamera titre={t('cam_titre')} sousTitre={phase === 'inprogress' ? destination.name : origin.name} type="rien"
-            vehicule={del && !enVoiture ? 'scooter' : 'berline'} legende={`${driver.name.split(' ')[0]} · ${heureCourse}`} hauteur={140} />
+        <div className={`v-flottant${detail ? ' v-replie' : ''}`}>
+          <div className="v-flottant-ligne">
+            {/* Caméra de bord : la scène 3D du véhicule, comme la « Live Webcam » de la console de référence. */}
+            <CarteCamera titre={t('cam_titre')} sousTitre={phase === 'inprogress' ? destination.name : origin.name} type="rien"
+              vehicule={del && !enVoiture ? 'scooter' : 'berline'} legende={`${driver.name.split(' ')[0]} · ${heureCourse}`} hauteur={120} />
+            {/* Carte KPI flottante : l'arrivée en minutes, le tarif en dessous. */}
+            <FloatingKpiCard libelle={phase === 'inprogress' ? t('v_arrivee_estimee') : phase === 'arrived' ? t('pod_sur_place') : t('v_arrivee_chauffeur')}
+              sousLibelle={montant !== null ? formatXOF(montant) : driver.car || tier.cars[0] || 'ORION'}
+              valeur={phase === 'arrived' ? '0' : String(approcheMin)} unite={t('est_min')} />
+          </div>
           <PodVehicule
             titre={driver.car || tier.cars[0] || 'ORION'} hash={driver.plate} sousTitre={driver.matricule} vehicule={del && !enVoiture ? 'scooter' : 'berline'}
             badge={rideId ? { lettre: del ? 'L' : 'C', numero: rideId.replace(/[^a-z0-9]/gi, '').slice(-5).toUpperCase() } : undefined}

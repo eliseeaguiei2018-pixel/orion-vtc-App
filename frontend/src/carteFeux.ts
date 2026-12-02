@@ -75,13 +75,13 @@ export const peagesGeoJSON = (liste: readonly Peage[] = PEAGES, actifs: readonly
  * Ajoute les feux et les péages à une carte MapLibre (carte ORION de l'app chauffeur, de la
  * console et du tableau de bord). Sans danger si la carte les a déjà.
  */
-export function ajouterFeuxEtPeages(m: CarteMl, sombre: boolean, police: string[] = ['Noto Sans Regular']): void {
+export function ajouterFeuxEtPeages(m: CarteMl, sombre: boolean, police: string[] = ['Noto Sans Regular'], zoomFeux: number = ZOOM_FEUX): void {
   if (m.getSource('feux')) return;
   if (!m.hasImage('feu-tricolore')) m.addImage('feu-tricolore', dessinFeu(2), { pixelRatio: 2 });
   m.addSource('feux', { type: 'geojson', data: feuxGeoJSON(null) });
   m.addLayer({
-    id: 'feux', type: 'symbol', source: 'feux', minzoom: ZOOM_FEUX,
-    layout: { 'icon-image': 'feu-tricolore', 'icon-size': ['interpolate', ['linear'], ['zoom'], ZOOM_FEUX, 0.7, 18, 1.1], 'icon-allow-overlap': true, 'icon-ignore-placement': true },
+    id: 'feux', type: 'symbol', source: 'feux', minzoom: zoomFeux,
+    layout: { 'icon-image': 'feu-tricolore', 'icon-size': ['interpolate', ['linear'], ['zoom'], zoomFeux, 0.7, 18, 1.1], 'icon-allow-overlap': true, 'icon-ignore-placement': true },
   });
   m.addSource('peages', { type: 'geojson', data: peagesGeoJSON() });
   m.addLayer({

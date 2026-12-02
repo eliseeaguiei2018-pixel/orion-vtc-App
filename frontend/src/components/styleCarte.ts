@@ -86,7 +86,7 @@ export function styleOrion(mode: ModeCarte, cfg: VectorConfig): StyleSpecificati
   const P = mode === 'light' ? CLAIR : mode === 'verre' ? VERRE : SOMBRE;
   const verre = mode === 'verre';
   // Style Verre : une voirie plus fine, des traits plutôt que des rubans, posés sur le satellite.
-  finesse = verre ? 0.5 : 1;
+  finesse = verre ? 0.42 : 1;
   const routes = (_n: string, filtre: ExpressionSpecification, pont: boolean) => {
     const base: ExpressionSpecification = pont
       ? ['all', filtre, ['==', ['get', 'brunnel'], 'bridge']]
@@ -191,7 +191,7 @@ export function styleOrion(mode: ModeCarte, cfg: VectorConfig): StyleSpecificati
       },
       // Toutes les rues nommées : grands axes dès le zoom 13, rues de quartier ensuite.
       {
-        id: 'noms-routes', type: 'symbol', source: 'osm', 'source-layer': 'transportation_name', minzoom: 13,
+        id: 'noms-routes', type: 'symbol', source: 'osm', 'source-layer': 'transportation_name', minzoom: verre ? 15 : 13,
         filter: classe('motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor'),
         layout: { 'symbol-placement': 'line', 'text-field': nom, 'text-font': [police('Noto Sans Regular')], 'text-size': ['interpolate', ['linear'], ['zoom'], 13, 10, 17, 13], 'text-max-angle': 30 },
         paint: { 'text-color': P.texte, 'text-halo-color': P.halo, 'text-halo-width': 1.4 },
@@ -204,7 +204,7 @@ export function styleOrion(mode: ModeCarte, cfg: VectorConfig): StyleSpecificati
       },
       // Arrêts de bus et de gbaka : seulement de très près (plus de 3 600 à Abidjan).
       {
-        id: 'arrets', type: 'symbol', source: 'osm', 'source-layer': 'poi', minzoom: 16.5,
+        id: 'arrets', type: 'symbol', source: 'osm', 'source-layer': 'poi', minzoom: verre ? 17.5 : 16.5,
         filter: ['all', ['has', 'name'], ['==', ['get', 'class'], 'bus'], ['!=', ['get', 'subclass'], 'bus_station']],
         layout: { 'icon-image': 'bus_11', 'text-field': nom, 'text-font': [police('Noto Sans Regular')], 'text-size': 10, 'text-anchor': 'top', 'text-offset': [0, 0.7], 'text-optional': true, 'text-max-width': 8 },
         paint: { 'text-color': P.lieux.transport, 'text-halo-color': P.halo, 'text-halo-width': 1.2, 'icon-opacity': 0.85 },
@@ -212,7 +212,7 @@ export function styleOrion(mode: ModeCarte, cfg: VectorConfig): StyleSpecificati
       // Commerces, banques, restaurants, maquis, supermarchés, églises, mosquées, écoles,
       // santé, hôtels, culture et loisirs : pictogramme + nom, colorés par famille.
       {
-        id: 'lieux', type: 'symbol', source: 'osm', 'source-layer': 'poi', minzoom: 15.3,
+        id: 'lieux', type: 'symbol', source: 'osm', 'source-layer': 'poi', minzoom: verre ? 17 : 15.3,
         filter: ['all', ['has', 'name'], ['!', ['match', ['get', 'class'], ['bus', ...SANS_INTERET], true, false]], ['!', REPERES]],
         layout: {
           'icon-image': ['match', ['get', 'subclass'], 'christian', 'religious_christian_11', 'muslim', 'religious_muslim_11',
@@ -224,7 +224,7 @@ export function styleOrion(mode: ModeCarte, cfg: VectorConfig): StyleSpecificati
       ECOLE, P.lieux.ecole, ['bank', 'atm'], P.lieux.argent, 'lodging', P.lieux.hotel, LOISIRS, P.lieux.loisirs, TRANSPORT, P.lieux.transport, P.texte], 'text-halo-color': P.halo, 'text-halo-width': 1.3, 'icon-opacity': 0.9 },
       },
       {
-        id: 'lieux-reperes', type: 'symbol', source: 'osm', 'source-layer': 'poi', minzoom: 14,
+        id: 'lieux-reperes', type: 'symbol', source: 'osm', 'source-layer': 'poi', minzoom: verre ? 16.5 : 14,
         filter: ['all', ['has', 'name'], REPERES],
         layout: {
           'icon-image': ['match', ['get', 'subclass'], 'christian', 'religious_christian_11', 'muslim', 'religious_muslim_11',
@@ -239,10 +239,10 @@ export function styleOrion(mode: ModeCarte, cfg: VectorConfig): StyleSpecificati
       // complète que la recherche. Trois niveaux, pour ne pas noyer l'écran : les repères
       // dès le zoom 14, les lieux à 15,2, les commerces de détail et immeubles nommés à 16,3.
       ...(cfg.lieuxIndex ? ([
-        ['index-immeubles', 16.3, ['==', ['get', 'n'], 3] as ExpressionSpecification, 'Noto Sans Regular', 10],
-        ['index-detail', 16.3, ['==', ['get', 'n'], 2] as ExpressionSpecification, 'Noto Sans Regular', 10.5],
-        ['index-lieux', 15.2, ['==', ['get', 'n'], 1] as ExpressionSpecification, 'Noto Sans Regular', 10.5],
-        ['index-reperes', 14, ['==', ['get', 'n'], 0] as ExpressionSpecification, 'Noto Sans Bold', 11],
+        ['index-immeubles', verre ? 17.5 : 16.3, ['==', ['get', 'n'], 3] as ExpressionSpecification, 'Noto Sans Regular', 10],
+        ['index-detail', verre ? 17.5 : 16.3, ['==', ['get', 'n'], 2] as ExpressionSpecification, 'Noto Sans Regular', 10.5],
+        ['index-lieux', verre ? 17 : 15.2, ['==', ['get', 'n'], 1] as ExpressionSpecification, 'Noto Sans Regular', 10.5],
+        ['index-reperes', verre ? 16.5 : 14, ['==', ['get', 'n'], 0] as ExpressionSpecification, 'Noto Sans Bold', 11],
       ] as const).map(([id, minzoom, filtre, fonte, taille]) => ({
         id, type: 'symbol' as const, source: 'index', minzoom, filter: filtre,
         layout: {
