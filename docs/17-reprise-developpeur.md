@@ -125,7 +125,20 @@ utilisateur à désinstaller puis réinstaller. Elle n'est jamais dans le dépô
 Play Store, créer une vraie clé de publication (Play App Signing) ; les testeurs actuels
 devront réinstaller une fois.
 
-### 4.4 iOS
+### 4.4 Prix : 20 % sous Yango, majorations plafonnées
+La grille par défaut (`DEFAULT_PRICING`, `backend/src/modules/services/ride/pricing.ts`) est
+calée **20 % sous le prix de base de Yango** (relevés des 23/11 et 02/12/2026) : 460 F +
+85 F/km + 12,5 F/min hors taxes, minimum 700 F ; TVA 5 % et frais 10 % compris dans le prix
+affiché ; Or + 5 %, Diamant + 15 %. Deux majorations « du moment » s'ajoutent et se
+multiplient : le trafic de l'itinéraire aux heures de pointe et la demande supérieure à
+l'offre (surge, plafonné ×1,3). Depuis la 2.8.0 leur produit est **plafonné**
+(`plafondMajorationsPct`, 15 % par défaut, console › Tarification) : une course reste sous
+le prix de base de Yango même en pointe et quand les chauffeurs manquent. Les devis
+anonymes d'un même quartier comptent pour une seule demande : comparer les prix ne fait
+pas monter le sien. L'application cliente recopie ces règles (`frontend/src/tarifServeur.ts`) ;
+`backend/tests/prix-yango.test.ts` et `prix-application.test.ts` les vérifient.
+
+### 4.5 iOS
 Projets dans `frontend/ios` ; voir `NATIVE.md` et `scripts/construire-ios.sh`. Publication via
 le compte Apple Developer d'ORION.
 

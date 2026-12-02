@@ -73,22 +73,23 @@ export class DemandService {
    * gammes atteignait le seuil de surge et faisait monter SON PROPRE prix.
    *
    * Un même `requesterId` déjà présent dans la cellule ne compte pas une seconde fois :
-   * son horodatage est simplement rafraîchi (il veut toujours partir). Sans
-   * identifiant (appels serveur à serveur, tests), chaque devis compte comme avant.
+   * son horodatage est simplement rafraîchi (il veut toujours partir). Sans identifiant
+   * (visiteur pas encore connecté, appel serveur à serveur, test), tous les devis anonymes de
+   * la cellule comptent pour UNE SEULE demande : une personne qui compare dix fois le prix ne
+   * doit pas déclencher la majoration.
    */
   record(p: LatLng, requesterId?: string): void {
     const key = this.cellKey(p);
     const now = Date.now();
     const fresh = (this.cells.get(key) ?? []).filter((e) => now - e.at < WINDOW_MS);
-    if (requesterId) {
-      const dejaLa = fresh.find((e) => e.by === requesterId);
-      if (dejaLa) {
-        dejaLa.at = now;              // toujours intéressé, mais une seule demande
-        this.cells.set(key, fresh);
-        return;
-      }
+    const by = requesterId ?? 'anonyme';
+    const dejaLa = fresh.find((e) => e.by === by);
+    if (dejaLa) {
+      dejaLa.at = now;              // toujours intéressé, mais une seule demande
+      this.cells.set(key, fresh);
+      return;
     }
-    fresh.push({ at: now, by: requesterId });
+    fresh.push({ at: now, by });
     this.cells.set(key, fresh);
     this.sessions.set(key, (this.sessions.get(key) ?? 0) + 1);
   }

@@ -51,6 +51,8 @@ export const BAREME = {
   majorationsPctHorsAbidjan: { argent: 0, or: 10, diamant: 20 } as Record<Gamme, number>,
   /** Hors du district d'Abidjan : la remise sous Yango est annulée (+25 % sur toutes les gammes). */
   horsAbidjanPct: 25,
+  /** Plafond des majorations du moment (trafic × demande), en % du prix au compteur : la course reste sous le prix de base de Yango. */
+  plafondMajorationsPct: 15,
   /** Mise à disposition à l'heure (Abidjan) : prix TTC d'une heure en Argent, durée permise. */
   miseADisposition: { tarifHeure: 5000, minHeures: 2, maxHeures: 12 } as const,
 };
@@ -76,6 +78,8 @@ export interface GrillePrixServeur {
   majorationsPctHorsAbidjan: { or: number; diamant: number };
   /** Hors du district d'Abidjan : majoration générale, toutes gammes (%). */
   horsAbidjanPct: number;
+  /** Plafond des majorations du moment (trafic × demande), en % du prix au compteur. */
+  plafondMajorationsPct?: number;
   /** Coefficient de chaque gamme réglé en console (Tarification). */
   multipliers: Record<Gamme, number>;
   /** Barème hors taxes en vigueur (courses, puis livraisons à moto). */
@@ -120,6 +124,7 @@ export function appliquerGrillePrix(g: Partial<GrillePrixServeur> | undefined | 
   if (g.majorationsPct) Object.assign(BAREME.majorationsPct, { or: g.majorationsPct.or, diamant: g.majorationsPct.diamant });
   if (g.majorationsPctHorsAbidjan) Object.assign(BAREME.majorationsPctHorsAbidjan, { or: g.majorationsPctHorsAbidjan.or, diamant: g.majorationsPctHorsAbidjan.diamant });
   if (typeof g.horsAbidjanPct === 'number' && Number.isFinite(g.horsAbidjanPct) && g.horsAbidjanPct >= 0 && g.horsAbidjanPct <= 200) BAREME.horsAbidjanPct = g.horsAbidjanPct;
+  if (typeof g.plafondMajorationsPct === 'number' && Number.isFinite(g.plafondMajorationsPct) && g.plafondMajorationsPct >= 0 && g.plafondMajorationsPct <= 100) BAREME.plafondMajorationsPct = g.plafondMajorationsPct;
   if (g.multipliers) {
     for (const k of ORDRE_GAMMES) {
       const v = g.multipliers[k];
@@ -253,6 +258,8 @@ export interface DetailPrix {
   zone?: string; zoneFactor: number; pickupFee: number;
   breakdown: {
     base: number; distance: number; time: number; surge: number; traffic: number; discount: number; subtotal: number; tva: number; fee: number; insurance: number;
+    /** Majoration totale appliquée au compteur (trafic × demande, plafonnée), en pour cent : comme le serveur. */
+    majorationPct?: number;
     approche?: number; approcheKm?: number; approcheMin?: number; approcheGoogle?: boolean; minutesTrafic?: number; minutesFluide?: number; traficReel?: number; traficFacteur?: number; traficNiveau?: 'fluid' | 'dense' | 'jam';
     /** Trafic sur l'itinéraire (même calcul que le serveur). */
     trafic?: import('./types').DetailTrafic;
@@ -337,7 +344,8 @@ export function prixCourse(d: {
   const temps = minutes * s.perMinute * m * carrosserie;
   const coutArrets = arrets * s.stopFee * m;
   // Trafic sur l'itinéraire : son pourcentage (tronçons denses ou bouchés, bouchons traversés).
-  const coefTrafic = traficTrajetCalcule ? 1 + traficTrajetCalcule.detail.pct / 100 : 1 + (trafic.factor - 1) * s.trafficWeight;
+  // Plafonné comme sur le serveur (plafondMajorationsPct) : la course reste sous le prix de base de Yango.
+  const coefTrafic = Math.min(traficTrajetCalcule ? 1 + traficTrajetCalcule.detail.pct / 100 : 1 + (trafic.factor - 1) * s.trafficWeight, 1 + s.plafondMajorationsPct / 100);
   const coutApprocheHt = d.reel?.approche?.cout ?? 0;
   const auCompteur = (base + distance + temps + coutArrets) * coefTrafic * Math.max(0.1, regles.zoneFactor) + regles.pickupFee + coutApprocheHt;
   const brut = (regles.flatAmount && regles.flatAmount > 0 ? regles.flatAmount : auCompteur) + regles.extraFee;
@@ -358,6 +366,7 @@ export function prixCourse(d: {
     zone: regles.zone?.name, zoneFactor: regles.zoneFactor, pickupFee: regles.pickupFee,
     breakdown: {
       base: Math.round(base + coutArrets), distance: Math.round(distance), time: Math.round(temps), surge: 1,
+      majorationPct: Math.round((coefTrafic - 1) * 100),
       traffic: 0, discount: 0, subtotal: Math.round(subtotal),
       tva: Math.round(subtotal * s.tvaRate), fee: Math.round(subtotal * s.feeRate),
       insurance: d.insurance ? Math.round(subtotal * s.insuranceRate) : 0,
@@ -392,7 +401,8 @@ export function prixLivraison(d: {
   const coefTrafic = 1 + (trafic.factor - 1) * BAREME.trafficWeight;
   const majoration = Math.max(1, d.surge ?? 1);
   // Réglage des prix de la direction (hausse ou baisse) : comme le serveur, trajet, plancher et options.
-  const plancher = Math.max((base + distance + temps) * coefTrafic * Math.max(0.1, zone?.factor ?? 1) * majoration, d.plancher ?? b.minFare) * ajustementDirection;
+  // Majorations du moment plafonnées, comme le serveur (plafondMajorationsPct).
+  const plancher = Math.max((base + distance + temps) * Math.min(coefTrafic * majoration, 1 + BAREME.plafondMajorationsPct / 100) * Math.max(0.1, zone?.factor ?? 1), d.plancher ?? b.minFare) * ajustementDirection;
   const options = (d.options ?? 0) * ajustementDirection;
   // Même ordre que le serveur : remise du délai sur le trajet, puis options, puis taxes.
   const remiseDelai = plancher * (1 - (d.facteurDelai ?? 1));

@@ -200,12 +200,13 @@ test('dispatch avancé : filtre ETA, cascade (bornes 10–15 s), surge plafonné
 
   // --- Surge par cellules : 1 chauffeur en ligne, rafale de demandes au même point
   // → demande > offre ×2 → ×1.5 brut, PLAFONNÉ à 1.3 (incitation verte).
-  const est = () => app.inject({
+  // Six personnes DIFFÉRENTES (les devis d'une même personne, ou anonymes, ne comptent qu'une fois).
+  const est = (qui: number) => app.inject({
     method: 'POST', url: '/pricing/estimate',
-    payload: { origin: { lat: 5.35, lng: -4.0 }, destination: { lat: 5.37, lng: -3.98 }, category: 'argent' },
+    payload: { origin: { lat: 5.35, lng: -4.0 }, destination: { lat: 5.37, lng: -3.98 }, category: 'argent', clientId: `rafale-${qui}` },
   });
-  let last = await est();
-  for (let i = 0; i < 5; i++) last = await est();
+  let last = await est(0);
+  for (let i = 1; i <= 5; i++) last = await est(i);
   const surged = last.json().quote;
   assert.equal(surged.breakdown.surge, 1.3, 'surge actif mais plafonné vert (1.3)');
 

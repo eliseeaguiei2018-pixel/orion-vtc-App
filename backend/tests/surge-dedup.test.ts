@@ -52,7 +52,7 @@ test('Surge : des personnes DIFFÉRENTES comptent bien, chacune pour une demande
   assert.equal(container.demand.demandAt(ORIGIN), 5, 'ali + quatre autres = 5 demandes');
 });
 
-test('Surge : une demande anonyme reste comptée (appels serveur, tests)', async (t) => {
+test('Surge : les devis anonymes d’une cellule comptent pour UNE demande (visiteur qui compare, appels serveur, tests)', async (t) => {
   const { buildApp } = await import('../src/app.js');
   const { app, container } = await buildApp();
   t.after(() => app.close());
@@ -61,15 +61,18 @@ test('Surge : une demande anonyme reste comptée (appels serveur, tests)', async
     await app.inject({ method: 'POST', url: '/pricing/estimate',
       payload: { origin: ORIGIN, destination: DEST, category: 'argent' } });
   }
-  assert.equal(container.demand.demandAt(ORIGIN), 3, 'sans identifiant, chaque devis compte');
+  assert.equal(container.demand.demandAt(ORIGIN), 1, 'sans identifiant, les devis de la cellule valent une demande');
+  // Une personne identifiée s'ajoute : deux demandes, pas quatre.
+  await app.inject({ method: 'POST', url: '/pricing/estimate', payload: { origin: ORIGIN, destination: DEST, category: 'argent', clientId: 'awa' } });
+  assert.equal(container.demand.demandAt(ORIGIN), 2);
 });
 
 /**
- * Démonstration du défaut corrigé. Les appels NON identifiés reproduisent exactement
- * l'ancien comportement (chaque devis = une demande) : le prix grimpe en cours de
- * navigation. Les mêmes consultations, identifiées, laissent le prix stable.
+ * Le défaut d'origine : chaque appel comptait pour une demande, et une personne qui comparait
+ * les prix faisait monter le sien avant même de commander (jusqu'à +30 %, sans chauffeur en
+ * moins). Qu'elle soit identifiée ou pas, sa navigation ne change plus le prix.
  */
-test('Surge : le défaut est bien celui-là — non identifié le prix monte, identifié il ne bouge pas', async (t) => {
+test('Surge : comparer les prix, identifié ou non, ne fait pas monter le prix', async (t) => {
   const { buildApp } = await import('../src/app.js');
 
   const parcours = async (clientId?: string) => {
@@ -85,18 +88,11 @@ test('Surge : le défaut est bien celui-là — non identifié le prix monte, id
     return { premier, dernier };
   };
 
-  // Ancien comportement (pas d'identifiant) : la navigation déclenche le surge.
-  const anonyme = await parcours();
-  assert.ok(anonyme.dernier.breakdown.surge > 1,
-    'sans identifiant, la navigation seule déclenche le surge (le défaut d’origine)');
-  assert.ok(anonyme.dernier.amount > anonyme.premier.amount,
-    `sans identifiant le prix monte (${anonyme.premier.amount} -> ${anonyme.dernier.amount})`);
-
-  // Comportement corrigé : la même navigation, identifiée, ne coûte rien de plus.
-  const identifie = await parcours('awa');
-  assert.equal(identifie.dernier.breakdown.surge, 1, 'identifié : aucun surge');
-  assert.equal(identifie.dernier.amount, identifie.premier.amount,
-    `identifié, le prix reste identique (${identifie.premier.amount})`);
+  for (const qui of [undefined, 'awa']) {
+    const p = await parcours(qui);
+    assert.equal(p.dernier.breakdown.surge, 1, `${qui ?? 'anonyme'} : aucun surge`);
+    assert.equal(p.dernier.amount, p.premier.amount, `${qui ?? 'anonyme'} : le prix reste identique (${p.premier.amount})`);
+  }
 });
 
 test('Surge : une personne qui revient reste comptée une fois (horodatage rafraîchi)', async (t) => {

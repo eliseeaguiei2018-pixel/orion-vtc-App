@@ -292,6 +292,8 @@ export class SettingsService {
     // Approche enregistrée avant la vitesse réglable : la vitesse de référence (40 km/h).
     if (!Number.isFinite(this.pricing.approche.vitesseKmh)) this.pricing.approche = { ...this.pricing.approche, vitesseKmh: DEFAULT_PRICING.approche.vitesseKmh };
     if (!Number.isFinite(this.pricing.ajustementPct)) this.pricing.ajustementPct = 0;
+    // Tarifs enregistrés avant le plafond des majorations : 15 % (course sous le prix de base de Yango).
+    if (!Number.isFinite(this.pricing.plafondMajorationsPct)) this.pricing.plafondMajorationsPct = DEFAULT_PRICING.plafondMajorationsPct;
     // Tarifs enregistrés avant le trafic sur l'itinéraire : règles par défaut (pointes d'Abidjan).
     this.pricing.trafic = reglesTrafic(this.pricing.trafic);
     if (!Number.isFinite(this.pricing.arretParMin)) this.pricing.arretParMin = DEFAULT_PRICING.arretParMin;

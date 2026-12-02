@@ -166,6 +166,8 @@ export interface Pricing {
   baseFare: number; perKm: number; perMinute: number; minFare: number; avgSpeedKmh: number;
   tvaRate: number; feeRate: number; insuranceRate: number; trafficWeight: number; stopFee: number;
   multipliers: Record<string, number>;
+  /** Plafond des majorations du moment (trafic × demande), en pour cent du prix au compteur (15 par défaut). */
+  plafondMajorationsPct?: number;
   /** Majoration de chaque gamme par rapport à l'Argent, en pour cent du prix. */
   majorationsPct?: Record<string, number>;
   /** Même grille quand la course sort du district d'Abidjan (Or +10 %, Diamant +20 % par défaut). */

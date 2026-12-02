@@ -158,8 +158,9 @@ test('IA : conversion par zone, churn et bilan carbone PDF', async (t) => {
   await app.inject({ method: 'POST', url: `/drivers/${drv}/online`, payload: { position: { lat: 5.351, lng: -4.001 } } });
 
   // 3 sessions (devis), 1 seule commande → conversion 33 %.
-  const mk = () => app.inject({ method: 'POST', url: '/pricing/estimate', payload: { origin: { lat: 5.35, lng: -4.0 }, destination: { lat: 5.37, lng: -3.98 }, category: 'argent' } });
-  const e1 = await mk(); await mk(); await mk();
+  // Trois personnes distinctes : les devis d'une même personne (ou anonymes) comptent pour une seule session.
+  const mk = (qui: number) => app.inject({ method: 'POST', url: '/pricing/estimate', payload: { origin: { lat: 5.35, lng: -4.0 }, destination: { lat: 5.37, lng: -3.98 }, category: 'argent', clientId: `conv-${qui}` } });
+  const e1 = await mk(1); await mk(2); await mk(3);
   await app.inject({ method: 'POST', url: '/rides', payload: { clientId: 'client-conv', lockId: e1.json().quote.lockId }, headers: { 'idempotency-key': 'cv-1' } });
   const conv = await app.inject({ method: 'GET', url: '/admin/conversion', headers: AUTH });
   const cell = conv.json().cells[0];

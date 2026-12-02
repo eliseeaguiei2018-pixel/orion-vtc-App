@@ -37,6 +37,13 @@ export interface PricingSettings {
    * (1 / 0,8), le prix redevient « normal ». Appliquée avant l'écart entre gammes.
    */
   horsAbidjanPct: number;
+  /**
+   * PLAFOND DES MAJORATIONS, en POUR CENT du prix au compteur : tout ce qui s'ajoute à la grille
+   * selon le moment (trafic de pointe × demande supérieure à l'offre) ne peut pas dépasser ce
+   * plafond. La grille est à 20 % sous le prix de base de Yango : avec 15 % au plus, une course
+   * ORION reste sous ce prix de base même en pointe et quand les chauffeurs manquent.
+   */
+  plafondMajorationsPct: number;
   /** Postes de péage (montant véhicule léger) : ajoutés au prix quand l'itinéraire choisi les franchit. */
   peages: Peage[];
   /**
@@ -148,7 +155,14 @@ export const DEFAULT_PRICING: PricingSettings = {
   trafic: { ...REGLES_TRAFIC_DEFAUT },
   arretParMin: 100,
   ajustementPct: 0,
+  plafondMajorationsPct: 15,
 };
+
+/** Coefficient maximal des majorations du moment (trafic × demande) : 1 + plafond. */
+export function plafondMajorations(s: Pick<PricingSettings, 'plafondMajorationsPct'>): number {
+  const pct = Number.isFinite(s.plafondMajorationsPct) ? Math.max(0, s.plafondMajorationsPct) : DEFAULT_PRICING.plafondMajorationsPct;
+  return 1 + pct / 100;
+}
 
 /** Coût hors taxes de l'approche (0 tant qu'elle reste dans la part offerte). */
 export function coutApproche(a: { km: number; minutes: number } | null | undefined, s: PricingSettings = DEFAULT_PRICING): number {
@@ -370,8 +384,11 @@ export function estimatePrice(req: EstimateRequest, ctx: PricingContext = {}): P
   // le surge/zone et les suppléments intégrés au prix fixe garanti.
   // Approche du chauffeur le plus proche : offerte jusqu'au seuil, puis au km et à la minute.
   const approche = coutApproche(ctx.approche, s);
-  const metered = (base + distanceCost + timeCost + stopsCost) * trafficMult * zoneFactor * surge + pickupFee + approche;
-  const raw = (ctx.flatAmount && ctx.flatAmount > 0 ? ctx.flatAmount * surge : metered) + extraFee;
+  // Majorations du moment (trafic × demande) PLAFONNÉES : la grille est 20 % sous Yango, le
+  // plafond (15 % par défaut, réglable par la direction) garde la course sous son prix de base.
+  const majoration = Math.min(trafficMult * surge, plafondMajorations(s));
+  const metered = (base + distanceCost + timeCost + stopsCost) * majoration * zoneFactor + pickupFee + approche;
+  const raw = (ctx.flatAmount && ctx.flatAmount > 0 ? ctx.flatAmount * Math.min(surge, plafondMajorations(s)) : metered) + extraFee;
   // Prix plancher : minFare, ou plancher premium majoré du secteur s'il est plus élevé.
   const floored = Math.max(raw, tariff.minFare, ctx.premiumFloor ?? 0);
   // Remise : code promo (montant calculé) prioritaire, sinon taux de remise éventuel.
@@ -411,6 +428,8 @@ export function estimatePrice(req: EstimateRequest, ctx: PricingContext = {}): P
       distance: Math.round(distanceCost),
       time: Math.round(timeCost),
       surge,
+      // Majoration totale réellement appliquée (trafic × demande, après plafond), en pour cent.
+      majorationPct: Math.round((majoration - 1) * 100),
       traffic: 0, // trafic intégré au prix fixe (aucune surfacturation séparée)
       discount: Math.round(discount),
       subtotal: Math.round(subtotal),

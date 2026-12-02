@@ -1,6 +1,7 @@
 import { FACTEUR_ROUTE } from '../proches/service.js';
 import type { Container } from '../../container.js';
 import { DELIVERY_TARIFF } from '../services/delivery/deliveryModule.js';
+import { DEFAULT_PRICING } from '../services/ride/pricing.js';
 
 /**
  * CONFIG PUBLIQUE des apps (GET /config, canal temps réel `config`) : services ouverts,
@@ -16,6 +17,8 @@ export function configPublique(container: Pick<Container, 'settings' | 'whatsapp
     codeWhatsApp: container.whatsapp !== null,
     prix: {
       ajustementPct: p.ajustementPct ?? 0,
+      // Plafond des majorations du moment (trafic × demande) : les aperçus des apps le respectent aussi.
+      plafondMajorationsPct: Number.isFinite(p.plafondMajorationsPct) ? p.plafondMajorationsPct : DEFAULT_PRICING.plafondMajorationsPct,
       majorationsPct: { or: p.majorationsPct['or'] ?? 0, diamant: p.majorationsPct['diamant'] ?? 0 },
       majorationsPctHorsAbidjan: { or: p.majorationsPctHorsAbidjan?.['or'] ?? 0, diamant: p.majorationsPctHorsAbidjan?.['diamant'] ?? 0 },
       horsAbidjanPct: p.horsAbidjanPct ?? 0,

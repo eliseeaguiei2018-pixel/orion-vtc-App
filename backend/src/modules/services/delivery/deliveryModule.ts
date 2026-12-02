@@ -3,7 +3,7 @@ import { config } from '../../../config/index.js';
 import { badRequest } from '../../../core/errors.js';
 import type { LatLng } from '../../../core/geo.js';
 import type { EstimateRequest, Quote, ServiceModule } from '../types.js';
-import { coefAjustement, DEFAULT_PRICING, distanceFacturee, type PricingContext } from '../ride/pricing.js';
+import { coefAjustement, DEFAULT_PRICING, distanceFacturee, plafondMajorations, type PricingContext } from '../ride/pricing.js';
 import { isWithinCotedIvoire } from '../../geo-ci/zones.js';
 
 /**
@@ -119,7 +119,8 @@ export class DeliveryServiceModule implements ServiceModule {
     const trafficMult = 1 + (trafficFactor - 1) * s.trafficWeight;
     const zoneFactor = Math.max(0.1, ctx.zoneFactor ?? 1);
     const surge = Math.max(1, ctx.surgeMultiplier ?? 1);
-    const metered = (base + distanceCost + timeCost) * trafficMult * zoneFactor * surge;
+    // Majorations du moment plafonnées, comme pour une course (plafondMajorationsPct).
+    const metered = (base + distanceCost + timeCost) * Math.min(trafficMult * surge, plafondMajorations(s)) * zoneFactor;
     const plancher = DELIVERY_TARIFF.minFare * FORMULES_LIVRAISON[formule].plancher;
     // Réglage des prix de la direction (Mon poste PDG, hausse ou baisse) : il vaut pour les
     // livraisons comme pour les courses — trajet, plancher et options compris.

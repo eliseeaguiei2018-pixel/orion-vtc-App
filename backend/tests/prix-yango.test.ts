@@ -73,3 +73,25 @@ test('hors du district d’Abidjan, la remise de 20 % sous Yango est annulée : 
   const COCODY_ANGRE = { lat: 5.398, lng: -3.987 };
   assert.equal(prix('argent', 25, COCODY_ANGRE), prix('argent', 0, COCODY_ANGRE));
 });
+
+test('en pointe et quand les chauffeurs manquent, la majoration totale est plafonnée (15 %) : la course reste sous le prix de base de Yango', () => {
+  const YANGO_ECO = 4800; // Riviera → aéroport, 22,2 km, prix de base relevé le 02/12
+  const devis = (surgeMultiplier: number, pct: number) => estimatePrice(
+    { origin: RIVIERA, destination: AEROPORT, category: 'argent', itineraire: 'normal' },
+    { settings: DEFAULT_PRICING, routeMeters: 22_200, surgeMultiplier, trafic: { pct, periode: 'pointe', partDense: 0.5, partBouchon: 0.5, bouchons: [], source: 'estimation' } },
+  );
+  const calme = devis(1, 0);
+  // Soir de pointe (+24 % de trafic) ET demande supérieure à l'offre (×1,3) : sans plafond, +61 %.
+  const pointe = devis(1.3, 24);
+  assert.equal(pointe.breakdown.majorationPct, 15, 'majoration totale ramenée au plafond');
+  assert.equal(pointe.breakdown.surge, 1.3, 'le multiplicateur brut reste lisible dans le détail');
+  assert.ok(pointe.amount <= Math.round(calme.amount * 1.15 / 50) * 50 + 50, `${pointe.amount} F ≤ ${calme.amount} F + 15 %`);
+  assert.ok(pointe.amount < YANGO_ECO, `${pointe.amount} F reste sous le prix de base Yango (${YANGO_ECO} F)`);
+  // Le plafond est un réglage de la direction : à 0, aucune majoration du moment ; à 100, tout passe.
+  const sansMajoration = estimatePrice({ origin: RIVIERA, destination: AEROPORT, category: 'argent', itineraire: 'normal' },
+    { settings: { ...DEFAULT_PRICING, plafondMajorationsPct: 0 }, routeMeters: 22_200, surgeMultiplier: 1.3, trafic: { pct: 24, periode: 'pointe', partDense: 0.5, partBouchon: 0.5, bouchons: [], source: 'estimation' } });
+  assert.equal(sansMajoration.amount, calme.amount);
+  const toutPasse = estimatePrice({ origin: RIVIERA, destination: AEROPORT, category: 'argent', itineraire: 'normal' },
+    { settings: { ...DEFAULT_PRICING, plafondMajorationsPct: 100 }, routeMeters: 22_200, surgeMultiplier: 1.3, trafic: { pct: 24, periode: 'pointe', partDense: 0.5, partBouchon: 0.5, bouchons: [], source: 'estimation' } });
+  assert.equal(toutPasse.breakdown.majorationPct, 61);
+});

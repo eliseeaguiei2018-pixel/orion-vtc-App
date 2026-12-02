@@ -1320,6 +1320,8 @@ export async function adminRoutes(app: FastifyInstance, container: Container): P
           longPickupPerKm: z.number().min(0).max(2000).optional(),
           longPickupThresholdKm: z.number().min(0).max(50).optional(),
           ajustementPct: z.number().min(-50).max(100).optional(),
+          // Plafond des majorations du moment (trafic × demande), en pour cent du prix au compteur.
+          plafondMajorationsPct: z.number().min(0).max(100).optional(),
           // Hors du district d'Abidjan : majoration générale (toutes gammes), en pour cent.
           horsAbidjanPct: z.number().min(0).max(200).optional(),
           // Arrêt en course : F CFA par minute (arrêt prévu ou demandé par le client).

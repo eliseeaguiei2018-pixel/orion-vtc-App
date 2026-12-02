@@ -48,6 +48,8 @@ export interface Quote {
   trafficLevel: TrafficLevel;
   breakdown: {
     base: number; distance: number; time: number; surge: number; traffic: number;
+    /** Majoration totale appliquée (trafic × demande, plafonnée), en pour cent. */
+    majorationPct?: number;
     discount: number; subtotal: number; tva: number; fee: number; insurance: number;
     /* APK de test temps réel (voir tempsReel.ts) : trafic et approche réels. */
     approche?: number; approcheKm?: number; approcheMin?: number; approcheGoogle?: boolean;

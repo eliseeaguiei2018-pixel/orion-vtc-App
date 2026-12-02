@@ -602,6 +602,7 @@ export function PricingEditor({ pricing, canWrite, onSave, onShadow, onMatrixCsv
         cleaningLight: form.cleaningLight, cleaningMajor: form.cleaningMajor,
         longPickupPerKm: form.longPickupPerKm, longPickupThresholdKm: form.longPickupThresholdKm,
         arretParMin: form.arretParMin,
+        plafondMajorationsPct: form.plafondMajorationsPct ?? 15,
         ...(form.trafic ? { trafic: form.trafic } : {}),
       });
       setSaved(true); setTimeout(() => setSaved(false), 2500);
@@ -712,6 +713,8 @@ export function PricingEditor({ pricing, canWrite, onSave, onShadow, onMatrixCsv
           <label className="price-field"><span>Prise en charge longue (F/km)</span><input type="number" min={0} step={25} value={form.longPickupPerKm ?? 100} onChange={(e) => setForm((f) => ({ ...f, longPickupPerKm: Number(e.target.value) }))} disabled={!canWrite} /></label>
           <label className="price-field"><span>Seuil approche longue (km)</span><input type="number" min={0} step={1} value={form.longPickupThresholdKm ?? 5} onChange={(e) => setForm((f) => ({ ...f, longPickupThresholdKm: Number(e.target.value) }))} disabled={!canWrite} /></label>
           <label className="price-field"><span>Arrêt en course (F/min)</span><input type="number" min={0} max={1000} step={10} value={form.arretParMin ?? 100} onChange={(e) => setForm((f) => ({ ...f, arretParMin: Number(e.target.value) }))} disabled={!canWrite} /></label>
+          {/* Plafond de tout ce qui s'ajoute à la grille selon le moment (trafic de pointe × demande) : la grille est 20 % sous Yango, 15 % au plus la garde sous son prix de base. */}
+          <label className="price-field"><span>Plafond trafic + demande (+ %)</span><input type="number" min={0} max={100} step={1} value={form.plafondMajorationsPct ?? 15} onChange={(e) => setForm((f) => ({ ...f, plafondMajorationsPct: Number(e.target.value) }))} disabled={!canWrite} /></label>
         </div>
         <p className="adm-muted" style={{ margin: '10px 0 0', fontSize: 12 }}>
           Courtoisie d'attente offerte avant facturation, annulation progressive (gratuite dans le délai de grâce),

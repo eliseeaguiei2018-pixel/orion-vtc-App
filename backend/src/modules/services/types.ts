@@ -64,6 +64,8 @@ export interface QuoteBreakdown {
   time: number;
   /** Coefficient de demande (zone/heure). */
   surge: number;
+  /** Majoration totale appliquée au compteur (trafic × demande, plafonnée), en pour cent. */
+  majorationPct?: number;
   /** Supplément trafic (embouteillages) en FCFA. */
   traffic: number;
   discount: number;
