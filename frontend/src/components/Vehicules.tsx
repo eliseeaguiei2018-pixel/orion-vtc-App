@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { ACCENTS_RENDUS, useAccentSur, useStyleOrionSur } from '../theme';
+import { ACCENTS_RENDUS, useAccentSur, useStyleOrionSur, useStyleSur } from '../theme';
+import { estVerre } from '../styleApp';
 import {
   IconAlarm, IconAward, IconBadge, IconBag, IconBank, IconBriefcase, IconBuilding, IconBus, IconCalendar, IconCar, IconCarburant, IconCart, IconChart, IconGift,
   IconClock, IconCrown, IconEcole, IconEglise, IconFile, IconFlag, IconFlame, IconGem, IconHeadset, IconHome, IconKey, IconLeaf, IconLit, IconLock,
@@ -37,6 +38,8 @@ export interface StyleOrion { icones: 'volume' | 'trait' | 'ios'; accueil: 'coul
 const style: StyleOrion = { icones: 'volume', accueil: 'couleur' };
 export function definirStyle(s: Partial<StyleOrion>): void { Object.assign(style, s); }
 const dossierAccueil = (): string => (style.accueil === 'couleur' ? '' : `${style.accueil}/`);
+/** Style Verre : les objets de l'accueil en noir, gris et blanc (dossier « nb/ »). */
+const dossierVerre = (verre: boolean): string => (verre ? 'nb/' : dossierAccueil());
 
 /** Objets des services de l'accueil. */
 export type ObjetService =
@@ -91,7 +94,9 @@ function Rendu({ nom, largeur, ratio, classe = '' }: { nom: string; largeur: num
       onError={(e) => {
         const img = e.currentTarget;
         const base = nom.replace(/^[a-z]+\//, '');
-        if (base !== nom && !img.dataset['repli']) { img.dataset['repli'] = '1'; img.src = rendu(base); }
+        // Objet absent de la palette noir, gris, blanc (nb/) : celui de la palette d'accueil, grisé par la feuille.
+        if (nom.startsWith('nb/') && !img.dataset['repli']) { img.dataset['repli'] = '1'; img.src = rendu(`${dossierAccueil()}${base}`); return; }
+        if (base !== nom && img.dataset['repli'] !== '2') { img.dataset['repli'] = '2'; img.src = rendu(base); }
       }}
     />
   );
@@ -103,6 +108,9 @@ export function Voiture({ modele = 'berline', peinture = 'accent', largeur = 120
 }) {
   const accent = useAccentSur();
   const styleOrion = useStyleOrionSur();
+  const verre = useStyleSur() === 'verre';
+  // Style Verre : la berline noire laquée de la palette noir, gris et blanc.
+  if (accueil && verre) return <Rendu nom="nb/berline-orion" largeur={largeur} ratio={0.58} />;
   // Accueil (design 2.7) : la voiture à la couleur choisie (vert, bleu, orange) quand elle existe
   // en rendu ; sinon, et toujours en « Style Orion », celle de la palette d'accueil.
   if (accueil && style.accueil !== 'couleur' && (styleOrion || !(ACCENTS_RENDUS as string[]).includes(accent))) {
@@ -113,7 +121,8 @@ export function Voiture({ modele = 'berline', peinture = 'accent', largeur = 120
 
 /** Scooter électrique de livraison, avec son coffre : le même objet qu'à l'accueil, partout où il apparaît. */
 export function Scooter({ largeur = 120 }: { largeur?: number; accueil?: boolean }) {
-  return <Rendu nom={`${dossierAccueil()}scooter`} largeur={largeur * 0.82} ratio={0.875} classe="scooter" />;
+  const verre = useStyleSur() === 'verre';
+  return <Rendu nom={`${dossierVerre(verre)}scooter`} largeur={largeur * 0.82} ratio={0.875} classe="scooter" />;
 }
 
 /** Chaque objet a son pictogramme au trait : même sens, sans couleur ni volume. */
@@ -157,7 +166,8 @@ export function PastilleIos({ teinte, taille = 34, children }: { teinte: TeinteI
  * console et le tableau de bord gardent l'objet en volume.
  */
 export function Objet({ nom, taille = 96, volume = false }: { nom: ObjetService | Icone3D; taille?: number; volume?: boolean }) {
-  if (volume) return <Rendu nom={`${dossierAccueil()}${nom}`} largeur={taille} ratio={1} classe="objet" />;
+  const verre = useStyleSur() === 'verre';
+  if (volume) return <Rendu nom={`${dossierVerre(verre)}${nom}`} largeur={taille} ratio={1} classe="objet" />;
   if (style.icones === 'ios') {
     const Trait = TRAITS[nom];
     const cote = Math.max(24, Math.min(64, Math.round(taille)));
@@ -173,7 +183,9 @@ export function Objet({ nom, taille = 96, volume = false }: { nom: ObjetService 
 
 /** Rendu vu de dessus de la couleur choisie (voiture verte, orange, bleue, ou nacrée pour les autres palettes). */
 export const nomVoitureDessus = (accent: string): string =>
-  accent === 'vert' ? 'voiture-dessus' : (ACCENTS_RENDUS as string[]).includes(accent) ? `voiture-dessus-${accent}` : 'voiture-dessus-perle';
+  // Style Verre : la berline blanche vue de dessus, quel que soit l'accent.
+  estVerre() ? 'verre/berline-dessus-blanche'
+    : accent === 'vert' ? 'voiture-dessus' : (ACCENTS_RENDUS as string[]).includes(accent) ? `voiture-dessus-${accent}` : 'voiture-dessus-perle';
 /** Vue de dessus, pour le repère du véhicule sur la carte. */
 export function VoitureDessus({ taille = 26 }: { taille?: number }) {
   const accent = useAccentSur();

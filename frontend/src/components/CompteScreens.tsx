@@ -11,7 +11,8 @@ import { Drapeau } from './Drapeau';
 import { Objet, PastilleIos, type TeinteIos } from './Vehicules';
 import { lieuEnregistre, lieuxRecents } from '../lieux';
 import type { Place } from '../types';
-import { ChoixCouleur, ChoixTheme, MelerCouleurs, StyleOrion } from './Apparence';
+import { ChoixCouleur, ChoixStyle, ChoixTheme, MelerCouleurs } from './Apparence';
+import { useTheme } from '../theme';
 import { COUNTRIES, formatXOF } from '../data';
 import {
   biometrieLieeDepuis, etatBiometrie, isBiometricEnabled, setBiometricEnabled, verifierBiometrie,
@@ -410,14 +411,15 @@ export function PreferencesScreen({ profil, onBack, onLogout, onDelete, verrouCo
   verrouCourse?: boolean;
 }) {
   const { t, lang, setLang } = useI18n();
+  const { style } = useTheme();
   const [confirmerSuppression, setConfirmerSuppression] = useState(false);
   return (
     <div className="screen page sans-couleur">
       <TopBar onBack={onBack} title={t('set_title')} />
       <div className="page-body">
         <span className="eyebrow set-titre">{t('set_prefs')}</span>
-        <StyleOrion titre={t('style_orion_titre')} detail={t('style_orion_detail')} />
-        <span className="faint" style={{ fontSize: 12 }}>{t('set_theme')}</span>
+        <ChoixStyle titre={t('style_choix_titre')} detail={t('style_choix_detail')} libelles={{ verre: t('style_verre'), apple: t('style_apple'), orion: t('style_orion_court') }} />
+        {style !== 'verre' && <span className="faint" style={{ fontSize: 12 }}>{t('set_theme')}</span>}
         {/* Thème : trois vignettes (Clair, Sombre, Système) dessinées comme l'écran qu'elles donnent. */}
         <ChoixTheme libelles={{ light: t('theme_light'), dark: t('theme_dark'), system: t('theme_systeme') }} />
         {/* Couleur de l'app : huit palettes, deux rangées de quatre, appliquées tout de suite partout. */}

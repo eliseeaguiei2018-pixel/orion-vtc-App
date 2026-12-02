@@ -11,6 +11,7 @@ import {
 import { LogoApp } from './components/Logo';
 import { LockScreen } from './components/Verrou';
 import { heureLocale, libelleQuand, programmerCourse } from './programmees';
+import { PodVehicule } from './components/PodVehicule';
 import { NavBas, ONGLETS, type Onglet } from './components/NavBas';
 import { ServicesScreen } from './components/ServicesScreen';
 import { GalerieVehicule } from './components/GalerieVehicule';
@@ -2714,6 +2715,12 @@ function TrackingScreen({ origin, destination, driver, tier, phase, mode = 'ride
         {arretPropose && direct.actif && (
           <AjoutArretClient live={direct} lieu={{ nom: arretPropose.name, lat: arretPropose.location.lat, lng: arretPropose.location.lng }} onFini={(ok) => onArretTraite?.(ok ? arretPropose : null)} />
         )}
+        {/* Style Verre : la fiche télémétrie du véhicule — plan filaire, état de la course, liaisons. */}
+        <PodVehicule
+          titre={driver.car || tier.cars[0] || 'ORION'} sousTitre={<>{driver.plate} · {driver.matricule}</>} vehicule={del ? 'scooter' : 'berline'}
+          etat={phase === 'completed' ? { libelle: t('pod_terminee'), ton: 'ok' } : phase === 'inprogress' ? { libelle: t('pod_en_course'), ton: 'bleu' } : phase === 'arrived' ? { libelle: t('pod_sur_place'), ton: 'ok' } : { libelle: t('pod_en_route'), ton: 'neutre' }}
+          gps={Boolean(carPos)} reseau={direct.actif || isLiveBackend()}
+        />
         {/* Fiche chauffeur : photo, nom & prénom, note, matricule ORION */}
         <div className="card" style={{ padding: 14, marginBottom: 12 }}>
           <div className="row">

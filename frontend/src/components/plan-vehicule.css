@@ -1,0 +1,23 @@
+/* PLAN FILAIRE DU VÉHICULE — trait blanc d'atelier, zones colorées selon l'état (voir PlanVehicule.tsx). */
+.plan-veh-boite { display: block; width: 100%; max-width: 100%; }
+.plan-veh { display: block; width: 100%; height: auto; overflow: visible; --plan-trait: rgba(255, 255, 255, 0.86); --plan-trait-2: rgba(255, 255, 255, 0.5); }
+/* Sur un fond clair (styles Apple et Orion), le plan se dessine en noir. */
+:root[data-theme='light']:not([data-style='verre']) .plan-veh { --plan-trait: rgba(0, 0, 0, 0.8); --plan-trait-2: rgba(0, 0, 0, 0.42); }
+.plan-veh path, .plan-veh circle, .plan-veh line, .plan-veh rect, .plan-veh polygon { fill: none; stroke: var(--plan-trait); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.plan-veh .caisse { stroke-width: 1.6; }
+.plan-veh .sol { stroke: var(--plan-trait-2); stroke-dasharray: 2 6; stroke-width: 1; }
+.plan-veh .vitre { fill: rgba(255, 255, 255, 0.06); stroke-width: 1; }
+.plan-veh .feu { fill: rgba(255, 255, 255, 0.14); }
+.plan-veh .pneu { stroke-width: 2; }
+.plan-veh .jante { stroke-width: 1; }
+.plan-veh .selle { fill: rgba(255, 255, 255, 0.08); }
+.plan-veh .zone-fond { stroke: none; fill: transparent; transition: fill 0.4s ease; }
+/* Zone touchée : le fond se teinte, ses traits prennent la couleur de l'état. */
+.plan-veh .zone.accident .zone-fond { fill: rgba(255, 64, 54, 0.3); }
+.plan-veh .zone.accident path, .plan-veh .zone.accident circle, .plan-veh .zone.accident line, .plan-veh .zone.accident rect { stroke: #ff4036; }
+.plan-veh .zone.accident .vitre, .plan-veh .zone.accident .feu { fill: rgba(255, 64, 54, 0.22); }
+.plan-veh .zone.panne .zone-fond { fill: rgba(232, 137, 58, 0.28); }
+.plan-veh .zone.panne path, .plan-veh .zone.panne circle, .plan-veh .zone.panne line, .plan-veh .zone.panne rect { stroke: #e8893a; }
+.plan-veh .zone.panne .vitre, .plan-veh .zone.panne .feu { fill: rgba(232, 137, 58, 0.2); }
+.plan-veh .zone.ok .zone-fond { fill: rgba(60, 204, 110, 0.2); }
+.plan-veh .zone.ok path, .plan-veh .zone.ok circle, .plan-veh .zone.ok line, .plan-veh .zone.ok rect { stroke: #3ccc6e; }

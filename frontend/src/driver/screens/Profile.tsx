@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { IconCamera, IconCheck, IconImage, IconPhone, IconShield, IconStar } from '../../icons';
-import type { Accent } from '../../theme';
-import { ChoixCouleur, ChoixTheme, MelerCouleurs, StyleOrion } from '../../components/Apparence';
+import { useTheme, type Accent } from '../../theme';
+import { ChoixCouleur, ChoixStyle, ChoixTheme, MelerCouleurs } from '../../components/Apparence';
 import { EMERGENCY_NUMBERS } from '../../api';
 import type { ScreenProps } from '../Driver';
 import type { DriverProfile, KycStatus, ProfilePatch } from '../types';
@@ -35,6 +35,7 @@ const fromDriver = (d: DriverProfile): Form => ({ birthDate: d.birthDate ?? '', 
  * validation en direct (console), conformité verte, qualité, préférences, déconnexion.
  */
 export function Profile({ app, unread, openNotices }: ScreenProps) {
+  const { style: dessin } = useTheme();
   const driver = app.driver!;
   const COULEURS: Record<Accent, string> = {
     vert: tr('Vert ORION'), orange: tr('Orange'), bleu: tr('Bleu'), blanc: tr('Blanc'),
@@ -155,8 +156,8 @@ export function Profile({ app, unread, openNotices }: ScreenProps) {
 
       <Section title={tr('Préférences')}>
         {/* Mêmes réglages que l'app cliente 1.5.9 : thème, couleur, empreinte ou visage, langue. */}
-        <StyleOrion titre={tr('Style Orion')} detail={tr('Le style de la version 2.6.0 à la place du nouveau design')} />
-        <div className="dv-pref-titre">{tr('Thème')}</div>
+        <ChoixStyle titre={tr('Dessin de l’application')} detail={tr('Verre : nuit et verre fumé · Apple : blanc pur · Orion : la version 2.6')} libelles={{ verre: tr('Verre'), apple: tr('Apple'), orion: tr('Orion') }} />
+        {dessin !== 'verre' && <div className="dv-pref-titre">{tr('Thème')}</div>}
         <ChoixTheme libelles={{ light: tr('Clair'), dark: tr('Sombre'), system: tr('Système') }} />
         <div className="dv-pref-titre">{tr('Couleur')}</div>
         <ChoixCouleur titre={tr('Couleur')} libelle={(a) => COULEURS[a]} />

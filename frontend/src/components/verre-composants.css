@@ -1,0 +1,74 @@
+/* ==========================================================================================
+   COMPOSANTS « STYLE VERRE » partagés par les quatre interfaces : pod véhicule, scène de
+   reconstitution, pastilles d'état, liaisons. Chargée par les composants eux-mêmes
+   (PodVehicule.tsx, Reconstitution.tsx) ; les jetons viennent de verre.css ou de
+   verre-console.css, avec un repli sombre si aucune des deux n'est chargée.
+   ========================================================================================== */
+
+/* ---------------------------------------------------------------- Pastille d'état et liaisons */
+.v-etat {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 14px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.05); color: var(--text, #f4f4f5);
+  font: 400 13.5px/1 var(--font-body, 'Outfit', 'Inter', system-ui, sans-serif); white-space: nowrap;
+}
+.v-etat.ok { border-color: rgba(60, 204, 110, 0.55); color: #3ccc6e; background: rgba(60, 204, 110, 0.08); }
+.v-etat.alerte { border-color: rgba(232, 137, 58, 0.6); color: #e8893a; background: rgba(232, 137, 58, 0.1); }
+.v-etat.danger { border-color: rgba(255, 64, 54, 0.6); color: #ff4036; background: rgba(255, 64, 54, 0.1); }
+.v-etat.bleu { border-color: rgba(61, 134, 245, 0.6); color: #3d86f5; background: rgba(61, 134, 245, 0.1); }
+.v-liaisons { display: flex; gap: 14px; align-items: center; color: var(--text-dim, #9a9aa1); font: 400 13px/1 var(--font-body, 'Outfit', 'Inter', system-ui, sans-serif); }
+.v-liaison { display: inline-flex; align-items: center; gap: 5px; }
+.v-liaison svg { width: 16px; height: 16px; stroke-width: 1.5; }
+.v-liaison.ok svg { color: #3ccc6e; }
+.v-liaison.off { color: #6c6c73; }
+
+/* ---------------------------------------------------------------- Pod véhicule */
+.v-pod {
+  position: relative; display: flex; flex-direction: column; gap: 10px; padding: 16px 18px 14px; margin: 0 0 12px;
+  border-radius: 26px; color: var(--text, #f4f4f5);
+  background:
+    radial-gradient(60% 50% at 8% 100%, rgba(120, 190, 255, 0.10), transparent 70%),
+    radial-gradient(50% 45% at 100% 0%, rgba(255, 170, 110, 0.09), transparent 70%),
+    var(--verre, rgba(22, 23, 24, 0.6));
+  border: 1px solid var(--verre-bord, rgba(255, 255, 255, 0.13));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 26px 60px -28px rgba(0, 0, 0, 0.9);
+  -webkit-backdrop-filter: blur(30px) saturate(1.2); backdrop-filter: blur(30px) saturate(1.2);
+}
+.v-pod-tete { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.v-pod-noms { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.v-pod-titre { font: 400 19px/1.2 var(--font-body, 'Outfit', 'Inter', system-ui, sans-serif); letter-spacing: 0; color: var(--text, #f4f4f5); }
+.v-pod-sous { display: inline-flex; align-items: center; gap: 6px; font: 300 13px/1.3 var(--font-body, 'Outfit', 'Inter', system-ui, sans-serif); color: var(--text-dim, #9a9aa1); font-variant-numeric: tabular-nums; }
+.v-pod-sous svg { width: 14px; height: 14px; stroke-width: 1.5; opacity: 0.8; }
+.v-ouvrir-btn { flex: none; width: 30px; height: 30px; border: 0; border-radius: 50%; background: transparent; color: var(--text, #f4f4f5); cursor: pointer; display: grid; place-items: center; }
+.v-ouvrir-btn:hover { background: rgba(255, 255, 255, 0.08); }
+.v-pod-corps { display: grid; grid-template-columns: minmax(0, 1.5fr) auto; align-items: center; gap: 14px; }
+.v-pod-corps .plan-veh-boite { width: 100%; }
+.v-pod-etats { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.v-pod.compact { padding: 12px 14px; gap: 6px; border-radius: 20px; }
+.v-pod.compact .v-pod-titre { font-size: 16px; }
+.v-pod.compact .v-pod-corps { gap: 10px; }
+@media (max-width: 380px) { .v-pod-corps { grid-template-columns: 1fr; } .v-pod-etats { flex-direction: row; align-items: center; justify-content: space-between; } }
+
+/* ---------------------------------------------------------------- Scène de reconstitution */
+.v-scene {
+  position: relative; margin: 0 0 12px; height: 190px; border-radius: 22px; overflow: hidden; isolation: isolate;
+  background: #000000;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.v-scene-sol { position: absolute; inset: 0; width: 100%; height: 100%; }
+.v-scene-traits path { fill: none; stroke: rgba(255, 255, 255, 0.72); stroke-width: 2.2; stroke-linecap: round; }
+.v-scene-vehicule { position: absolute; left: 14%; top: 22%; width: 44%; height: auto; z-index: 2; filter: drop-shadow(0 18px 20px rgba(0, 0, 0, 0.8)); }
+.v-scene-vehicule.recule { left: 8%; }
+.v-scene-autre { position: absolute; width: 34%; height: auto; z-index: 3; filter: drop-shadow(0 0 14px rgba(255, 64, 54, 0.55)); }
+.v-scene-autre.derriere { left: 42%; top: 36%; }
+.v-scene-autre.devant { left: 40%; top: 12%; }
+.v-scene-halo { position: absolute; left: 22%; top: 30%; width: 34%; aspect-ratio: 1.6; border-radius: 50%; border: 1.5px dashed rgba(232, 137, 58, 0.8); z-index: 1; }
+.v-scene-pieton { position: absolute; height: 30%; width: auto; z-index: 2; opacity: 0.9; }
+.v-scene-pieton.p1 { left: 74%; top: 12%; }
+.v-scene-pieton.p2 { left: 68%; top: 54%; }
+.v-scene-pieton.p3 { left: 4%; top: 68%; height: 18%; }
+.v-scene-lire {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 4; width: 46px; height: 46px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(20, 20, 22, 0.55); color: #ffffff; display: grid; place-items: center; cursor: pointer; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 0 0 6px rgba(255, 255, 255, 0.06);
+}
+.v-scene-legende { position: absolute; left: 14px; bottom: 12px; z-index: 4; font: 400 12.5px/1 var(--font-body, 'Outfit', 'Inter', system-ui, sans-serif); color: rgba(255, 255, 255, 0.85); padding: 7px 12px; border-radius: 999px; background: rgba(20, 20, 22, 0.55); border: 1px solid rgba(255, 255, 255, 0.14); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }

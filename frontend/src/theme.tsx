@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { appliquerStyle, memoriserStyle, styleInitial } from './styleApp';
+import { appliquerStyle, memoriserStyle, styleInitial, type StyleApp } from './styleApp';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 export type Resolved = 'light' | 'dark';
@@ -22,9 +22,12 @@ interface ThemeValue {
   /** « Mêler les couleurs » : la couleur choisie teinte légèrement les fonds (comme en 2.6). */
   meler: boolean;
   setMeler: (v: boolean) => void;
-  /** « Style Orion » : le style de la version 2.6.0 à la place du design 2.7. */
+  /** « Style Orion » : le style de la version 2.6.0 (raccourci de `style === 'orion'`). */
   styleOrion: boolean;
   setStyleOrion: (v: boolean) => void;
+  /** Dessin de l'app : « Style Verre » (2.8, sombre), design Apple (2.7) ou « Style Orion » (2.6). */
+  style: StyleApp;
+  setStyle: (s: StyleApp) => void;
 }
 
 const ThemeContext = createContext<ThemeValue | null>(null);
@@ -79,13 +82,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [mode, setModeState] = useState<ThemeMode>(initialMode);
   const [accent, setAccentState] = useState<Accent>(accentInitial);
   const [meler, setMelerState] = useState<boolean>(melerInitial);
-  const [styleOrion, setStyleOrionState] = useState<boolean>(() => styleInitial() === 'orion');
+  const [style, setStyleState] = useState<StyleApp>(styleInitial);
+  const styleOrion = style === 'orion';
   const [resolved, setResolved] = useState<Resolved>(
-    initialMode() === 'system' ? (systemPrefersDark() ? 'dark' : 'light') : (initialMode() as Resolved),
+    styleInitial() === 'verre' ? 'dark' : initialMode() === 'system' ? (systemPrefersDark() ? 'dark' : 'light') : (initialMode() as Resolved),
   );
 
   useEffect(() => {
-    const compute = (): Resolved => (mode === 'system' ? (systemPrefersDark() ? 'dark' : 'light') : mode);
+    // Le Style Verre est sombre par construction : le thème choisi ne s'applique qu'aux autres styles.
+    const compute = (): Resolved => (style === 'verre' ? 'dark' : mode === 'system' ? (systemPrefersDark() ? 'dark' : 'light') : mode);
     const apply = () => {
       const r = compute();
       setResolved(r);
@@ -102,7 +107,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       return () => mq.removeEventListener?.('change', onChange);
     }
     return undefined;
-  }, [mode, accent]);
+  }, [mode, accent, style]);
 
   const setMode = (m: ThemeMode) => {
     setModeState(m);
@@ -135,16 +140,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     else changer();
   };
 
-  /** Bascule entre le design 2.7 et le « Style Orion » (2.6.0), en fondu. */
-  const setStyleOrion = (v: boolean) => {
-    memoriserStyle(v ? 'orion' : 'apple');
+  /** Change le dessin de l'app (Verre, Apple, Orion), en fondu. */
+  const setStyle = (s: StyleApp) => {
+    memoriserStyle(s);
     const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
-    const changer = () => { appliquerStyle(v ? 'orion' : 'apple'); setStyleOrionState(v); };
+    const changer = () => { appliquerStyle(s); setStyleState(s); };
     if (doc.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) doc.startViewTransition(changer);
     else changer();
   };
+  const setStyleOrion = (v: boolean) => setStyle(v ? 'orion' : 'apple');
 
-  return <ThemeContext.Provider value={{ mode, resolved, setMode, accent, setAccent, meler, setMeler, styleOrion, setStyleOrion }}>{children}</ThemeContext.Provider>;
+  return <ThemeContext.Provider value={{ mode, resolved, setMode, accent, setAccent, meler, setMeler, styleOrion, setStyleOrion, style, setStyle }}>{children}</ThemeContext.Provider>;
 }
 
 /** Accent courant, y compris hors de ThemeProvider (console, tableau de bord) : vert par défaut. */
@@ -155,6 +161,11 @@ export function useAccentSur(): Accent {
 /** « Style Orion » actif, y compris hors de ThemeProvider (console, tableau de bord) : non par défaut. */
 export function useStyleOrionSur(): boolean {
   return useContext(ThemeContext)?.styleOrion ?? false;
+}
+
+/** Dessin actif, y compris hors de ThemeProvider (console, tableau de bord) : Style Verre par défaut. */
+export function useStyleSur(): StyleApp {
+  return useContext(ThemeContext)?.style ?? 'verre';
 }
 
 export function useTheme(): ThemeValue {

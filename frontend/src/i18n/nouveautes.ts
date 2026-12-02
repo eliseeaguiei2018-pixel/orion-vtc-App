@@ -3137,6 +3137,26 @@ const TEXTES: Record<string, Huit> = {
   lv_e_contacts: ["Expéditeur et destinataire", "Sender and recipient", "Remitente y destinatario", "Mittente e destinatario", "Absender und Empfänger", "المرسل والمستلم", "寄件人和收件人", "Отправитель и получатель"],
   lv_e_recap: ["Récapitulatif", "Summary", "Resumen", "Riepilogo", "Übersicht", "الملخص", "订单摘要", "Сводка"],
   lv_pour_moi: ["Vous", "You", "Usted", "Tu", "Sie", "أنت", "您", "Вы"],
+  /* ------------------------------ Pod véhicule 2.8 : états de la course ------------------------------ */
+  pod_en_route: ["En route", "On the way", "En camino", "In arrivo", "Unterwegs", "في الطريق", "在途中", "В пути"],
+  pod_sur_place: ["Sur place", "Arrived", "En el lugar", "Sul posto", "Vor Ort", "في المكان", "已到达", "На месте"],
+  pod_en_course: ["En course", "In progress", "En curso", "In corso", "In Fahrt", "في الرحلة", "行程中", "В поездке"],
+  pod_terminee: ["Terminée", "Completed", "Terminada", "Terminata", "Beendet", "منتهية", "已完成", "Завершена"],
+  /* ------------------------------ Apparence 2.8 : dessin de l'app ------------------------------ */
+  style_choix_titre: ["Dessin de l’application", "App design", "Diseño de la aplicación", "Disegno dell’app", "Design der App", "تصميم التطبيق", "应用设计", "Дизайн приложения"],
+  style_choix_detail: [
+    "Verre : nuit et verre fumé · Apple : blanc pur · Orion : la version 2.6",
+    "Glass: night and smoked glass · Apple: pure white · Orion: version 2.6",
+    "Vidrio: noche y vidrio ahumado · Apple: blanco puro · Orion: la versión 2.6",
+    "Vetro: notte e vetro fumé · Apple: bianco puro · Orion: la versione 2.6",
+    "Glas: Nacht und Rauchglas · Apple: reines Weiß · Orion: Version 2.6",
+    "زجاج: ليل وزجاج مدخّن · Apple: أبيض نقي · Orion: الإصدار 2.6",
+    "玻璃：夜色与烟色玻璃 · Apple：纯白 · Orion：2.6 版本",
+    "Стекло: ночь и дымчатое стекло · Apple: чистый белый · Orion: версия 2.6",
+  ],
+  style_verre: ["Verre", "Glass", "Vidrio", "Vetro", "Glas", "زجاج", "玻璃", "Стекло"],
+  style_apple: ["Apple", "Apple", "Apple", "Apple", "Apple", "Apple", "Apple", "Apple"],
+  style_orion_court: ["Orion", "Orion", "Orion", "Orion", "Orion", "Orion", "Orion", "Orion"],
   /* ------------------------------ Apparence 2.7 ------------------------------ */
   style_orion_titre: ["Style Orion", "Orion style", "Estilo Orion", "Stile Orion", "Orion-Stil", "نمط Orion", "Orion 风格", "Стиль Orion"],
   style_orion_detail: [

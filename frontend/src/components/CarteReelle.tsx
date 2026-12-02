@@ -102,7 +102,8 @@ const cap = (a: LatLng, b: LatLng) => {
 };
 
 export function CarteReelle({ origin, destination, stops = [], car, vehicle = 'car', approche = false, config, onEchec, basCouvert = 0.46, trace, ponts, suivi = false, libelleRecentrer = 'Recentrer', moi, peages, zones, onZone }: Props) {
-  const { resolved, accent } = useTheme();
+  const { resolved, accent, style } = useTheme();
+  const verre = style === 'verre';
   const boite = useRef<HTMLDivElement>(null);
   const carte = useRef<CarteML | null>(null);
   const marqueurs = useRef<{ depart?: Marker; arrivee?: Marker; arrets: Marker[]; vehicule?: Marker; moi?: Marker }>({ arrets: [] });
@@ -135,9 +136,11 @@ export function CarteReelle({ origin, destination, stops = [], car, vehicle = 'c
       if (annule || !boite.current) return;
       instance = new ml.Map({
         container: boite.current,
-        style: styleOrion(resolved === 'light' ? 'light' : 'dark', config),
+        style: styleOrion(resolved === 'light' ? 'light' : verre ? 'verre' : 'dark', config),
         center: [origin.lng, origin.lat],
         zoom: 13.6,
+        // Style Verre : la carte est vue en léger relief, bâtiments en volume.
+        pitch: verre ? 36 : 0,
         attributionControl: false,
         fadeDuration: 120,
         dragRotate: false,
@@ -155,9 +158,10 @@ export function CarteReelle({ origin, destination, stops = [], car, vehicle = 'c
         const m = instance!;
         m.addSource('route', { type: 'geojson', lineMetrics: true, data: { type: 'FeatureCollection', features: [] } });
         m.addSource('approche', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-        m.addLayer({ id: 'approche', type: 'line', source: 'approche', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': couleur('--green', '#00e08a'), 'line-width': 4, 'line-dasharray': [0.1, 1.8], 'line-opacity': 0.9 } });
-        m.addLayer({ id: 'route-bord', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': resolved === 'light' ? '#ffffff' : '#04100b', 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 7, 16, 13], 'line-opacity': 0.95 } });
-        m.addLayer({ id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 4.5, 16, 8.5], 'line-gradient': ['interpolate', ['linear'], ['line-progress'], 0, couleur('--green-bright', '#2bffa6'), 1, couleur('--green-deep', '#00b46e')] } });
+        m.addLayer({ id: 'approche', type: 'line', source: 'approche', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': verre ? '#ffffff' : couleur('--green', '#00e08a'), 'line-width': 4, 'line-dasharray': [0.1, 1.8], 'line-opacity': 0.9 } });
+        m.addLayer({ id: 'route-bord', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': resolved === 'light' ? '#ffffff' : verre ? '#0b0b0c' : '#04100b', 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 7, 16, 13], 'line-opacity': 0.95 } });
+        // Style Verre : le trajet est un trait blanc, net ; sinon le dégradé de la couleur choisie.
+        m.addLayer({ id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 4.5, 16, 8.5], 'line-gradient': verre ? ['interpolate', ['linear'], ['line-progress'], 0, '#ffffff', 1, '#d9dbe0'] : ['interpolate', ['linear'], ['line-progress'], 0, couleur('--green-bright', '#2bffa6'), 1, couleur('--green-deep', '#00b46e')] } });
         // Feux tricolores du district et postes de péage (visibles en zoomant).
         ajouterFeuxEtPeages(m, resolved !== 'light', [config.policesLocales ? 'NotoSansRegular' : 'Noto Sans Regular']);
         // Carte « comblée » : dès que l'index des lieux est chargé, la carte affiche tous ses
@@ -180,15 +184,15 @@ export function CarteReelle({ origin, destination, stops = [], car, vehicle = 'c
       setPrete(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resolved]);
+  }, [resolved, verre]);
 
   // 2. Couleur de l'itinéraire = couleur choisie par le client.
   useEffect(() => {
     const m = carte.current;
     if (!prete || !m) return;
     const id = window.setTimeout(() => {
-      m.setPaintProperty('route', 'line-gradient', ['interpolate', ['linear'], ['line-progress'], 0, couleur('--green-bright', '#2bffa6'), 1, couleur('--green-deep', '#00b46e')]);
-      m.setPaintProperty('approche', 'line-color', couleur('--green', '#00e08a'));
+      m.setPaintProperty('route', 'line-gradient', verre ? ['interpolate', ['linear'], ['line-progress'], 0, '#ffffff', 1, '#d9dbe0'] : ['interpolate', ['linear'], ['line-progress'], 0, couleur('--green-bright', '#2bffa6'), 1, couleur('--green-deep', '#00b46e')]);
+      m.setPaintProperty('approche', 'line-color', verre ? '#ffffff' : couleur('--green', '#00e08a'));
     }, 60);
     return () => window.clearTimeout(id);
   }, [accent, prete]);

@@ -1,0 +1,372 @@
+/* ==========================================================================================
+   ORION 2.8 — « STYLE VERRE » : NUIT, VERRE FUMÉ, TÉLÉMÉTRIE
+   ==========================================================================================
+   Dernière couche de l'app cliente et d'ORION Pro, injectée par styleApp.ts après toutes les
+   autres feuilles (comme apple.css, qu'elle remplace quand elle est allumée). Elle ne
+   restructure rien : elle donne aux composants le dessin d'une salle de contrôle de nuit.
+
+   Direction
+   - Produit : commander et suivre un véhicule électrique à Abidjan, superviser la flotte.
+   - Caractère : nocturne, précis, télémétrique.
+   - Monde : la salle de contrôle de nuit — verre fumé, carte satellite, plans filaires.
+   - Moments : la carte en relief aux tons éteints, le plan filaire du véhicule et ses zones,
+     le rendu blanc du véhicule sur fond noir.
+   - Signature : la pastille d'état cerclée (En route, Panne, Accident) et la flèche ↗ dans
+     l'angle de chaque carte.
+
+   Règles
+   - Noir presque pur (#0b0b0c) ; panneaux graphite (#141416) ; filets à 8 % de blanc.
+   - Le verre est sombre, très flouté, cerné d'un fin liseré irisé (dispersion) et de deux
+     taches de lumière diffuses ; il ne flotte que sur la carte et les photos.
+   - Typographie : titres et grands chiffres en Inter Display léger (300), libellés en Outfit.
+     La décimale et l'unité d'un chiffre sont en gris ; le début d'un titre est gris, la
+     fin en blanc.
+   - Une seule couleur par écran : l'accent (orange par défaut) pour la sélection ; rouge,
+     orange et vert pour les états ; les boutons principaux sont blancs, texte noir.
+   - Les icônes sont des traits fins (1,5 px), blancs ou gris, dans des disques de verre.
+   ========================================================================================== */
+
+/* ---------------------------------------------------------------- Jetons */
+:root, :root[data-theme='dark'], :root:not([data-theme='light']) {
+  --ease-out: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-ressort: cubic-bezier(0.34, 1.3, 0.64, 1);
+  --press: scale(0.97);
+  --font-body: 'Outfit', 'Inter', system-ui, sans-serif;
+  --font-display: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', system-ui, sans-serif;
+
+  --rappel: #0b0b0c;
+  --bg: #0b0b0c; --bg-0: #0b0b0c; --bg-1: #0b0b0c; --bg-2: #141416; --plein: #141416;
+  --surface: #141416; --surface-2: #1b1b1e;
+  --stroke: rgba(255, 255, 255, 0.08); --stroke-strong: rgba(255, 255, 255, 0.14);
+  --text: #f4f4f5; --text-dim: #9a9aa1; --text-faint: #6c6c73; --muted: #6c6c73;
+  --sheet-grad: #141416; --toast-bg: #1b1b1e; --photo-grad: #141416; --onb-grad: #0b0b0c; --splash-grad: #0b0b0c;
+  --splash-word-grad: linear-gradient(#fff, #fff);
+  --phone-ring: 0 0 0 10px #141416, 0 0 0 11px #1b1b1e;
+  --shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.9);
+  --elev-1: 0 1px 2px rgba(0, 0, 0, 0.5); --elev-2: 0 18px 44px -24px rgba(0, 0, 0, 0.9);
+  --remplissage: rgba(255, 255, 255, 0.08); --remplissage-2: rgba(255, 255, 255, 0.13);
+  --surbrillance: rgba(255, 255, 255, 0.09); --chevron: #55555c;
+
+  /* États : les trois couleurs du style, posées sur le noir. */
+  --v-orange: #e8893a; --v-rouge: #ff4036; --v-vert: #3ccc6e; --v-bleu: #3d86f5; --v-rose: #e2638e;
+  --danger: #ff4036; --danger-deep: #ff4036; --danger-ink: #ff6b62; --danger-soft: #2a1412;
+  --gold: #e8893a; --warn-ink: #f0a35e; --warn-soft: #2a1d10; --violet: #a98bff;
+  --ios-vert: #3ccc6e; --ios-rouge: #ff4036; --ios-orange: #e8893a; --ios-bleu: #3d86f5;
+
+  /* Verre fumé : fond sombre, flou profond, liseré clair sur l'arête haute. */
+  --verre: rgba(22, 23, 24, 0.5);
+  --verre-dense: rgba(16, 16, 18, 0.82);
+  --verre-bord: rgba(255, 255, 255, 0.13);
+  --verre-reflet: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+  --verre-ombre: 0 26px 60px -28px rgba(0, 0, 0, 0.95), 0 2px 8px rgba(0, 0, 0, 0.35);
+  --bulle-fond: rgba(24, 25, 27, 0.56); --bulle-bord: rgba(255, 255, 255, 0.12);
+  --verre-irise: conic-gradient(from 200deg at 50% 50%,
+    rgba(255, 140, 90, 0.55), rgba(130, 200, 255, 0.45) 22%, rgba(255, 255, 255, 0.10) 40%,
+    rgba(255, 215, 140, 0.45) 60%, rgba(120, 170, 255, 0.40) 78%, rgba(255, 140, 90, 0.55));
+}
+/* La couleur choisie reste celle du client (sélection, tracé) ; par défaut, l'orange du style. */
+:root[data-accent='vert'] {
+  --green: #e8893a; --green-bright: #f0a35e; --green-deep: #c86f24; --accent-ink: #f0a35e;
+  --accent-fill: #e8893a; --accent-soft: #2a1d10; --accent-shade: #2a1d10;
+  --accent-rgb: 232, 137, 58; --accent-bright-rgb: 240, 163, 94; --accent-dark: #c86f24; --accent-darker: #8a4a14; --btn-on: #0b0b0c;
+}
+
+/* ---------------------------------------------------------------- Fonds et typographie */
+html, body { background: var(--bg-0); color: var(--text); }
+::selection { background: rgba(255, 255, 255, 0.2); }
+:root .hub, .page, :root .hub .hub-hero, :root .hub .page-body, :root .screen { background: var(--bg-0); }
+body, .btn, .chip, input, button, select, textarea { font-family: var(--font-body); }
+h1, h2, h3, .h-hero, .h-title, .volet-titre, .hub-mot, .price, .dv-price, .dv-stat-value, .stat-num, .kpi, .cl-arret-compteur, .dv-amount, .dv-solde-montant {
+  font-family: var(--font-display); font-weight: 300; letter-spacing: -0.02em; font-optical-sizing: auto;
+}
+.volet-titre { font: 300 36px/1.08 var(--font-display); letter-spacing: -0.03em; }
+.h-hero { font-weight: 300; letter-spacing: -0.03em; }
+.h-title { font-weight: 300; letter-spacing: -0.02em; }
+.hub-mot { font: 300 40px/1 var(--font-display); letter-spacing: -0.045em; color: var(--text); }
+.eyebrow, .services .eyebrow, .set-titre { font: 400 13px/1.3 var(--font-body); color: var(--text-dim); letter-spacing: 0; text-transform: none; }
+strong, b { font-weight: 500; }
+.price, .dv-price { font-weight: 300; }
+/* Un grand chiffre : la partie entière en blanc, la décimale et l'unité en gris. */
+.v-chiffre { font: 300 44px/1 var(--font-display); letter-spacing: -0.03em; color: var(--text); font-variant-numeric: tabular-nums; }
+.v-chiffre small, .v-chiffre .v-dec { font-size: 0.62em; color: var(--text-dim); font-weight: 300; }
+.v-chiffre .v-unite { font-size: 0.42em; color: var(--text-dim); margin-inline-start: 0.2em; font-family: var(--font-body); font-weight: 400; letter-spacing: 0; }
+/* Un titre en deux tons : le début gris, la fin blanche. */
+.v-titre { font: 300 28px/1.15 var(--font-display); letter-spacing: -0.025em; color: var(--text-dim); }
+.v-titre b, .v-titre strong { color: var(--text); font-weight: 400; }
+
+/* ---------------------------------------------------------------- Verre fumé (ce qui flotte) */
+:root .nav-bas, :root .bulle, :root .avatar, :root .topbar .avatar, :root .topbar button.avatar,
+:root .course-retour, :root .toast, :root .lieu-pilule, :root .carte-pilule, :root .carte-gps, :root .dv-tabs, :root .dv-map-chip, :root .dv-link {
+  -webkit-backdrop-filter: blur(34px) saturate(1.3) !important; backdrop-filter: blur(34px) saturate(1.3) !important;
+}
+:root .bulle, :root .avatar, :root .topbar .avatar, :root .topbar button.avatar, :root .carte-gps {
+  background: var(--bulle-fond); border: 1px solid var(--bulle-bord); color: var(--text);
+  box-shadow: var(--verre-reflet), 0 10px 24px -14px rgba(0, 0, 0, 0.8);
+  transition: transform 0.4s var(--ease-ressort), background-color 0.25s;
+}
+:root .bulle svg, :root .carte-gps svg { stroke-width: 1.5; }
+:root .bulle:active, :root button.avatar:active, :root .carte-gps:active { transform: scale(0.92); transition-duration: 0.12s; }
+:root .avatar:has(.profil-avatar), :root .avatar:has(.objet) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* Carte de verre irisée : le composant signature du style (fiches posées sur la carte). */
+.verre-carte, :root .sheet, :root .toast, :root .course-retour, :root .dv-offer, :root .dv-ride-sheet, :root .dv-nav-feuille, :root .cl-chat, :root .cl-ajout-arret, :root .modal {
+  position: relative;
+  background:
+    radial-gradient(60% 50% at 8% 100%, rgba(120, 190, 255, 0.14), transparent 70%),
+    radial-gradient(50% 45% at 100% 0%, rgba(255, 170, 110, 0.12), transparent 70%),
+    var(--verre);
+  border: 1px solid var(--verre-bord);
+  box-shadow: var(--verre-reflet), var(--verre-ombre);
+  -webkit-backdrop-filter: blur(40px) saturate(1.3); backdrop-filter: blur(40px) saturate(1.3);
+}
+.verre-carte { border-radius: 28px; }
+.verre-carte::before, :root .sheet::before, :root .course-retour::before, :root .dv-ride-sheet::before {
+  content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none; opacity: 0.5;
+  background: var(--verre-irise);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+}
+:root .sheet::before { inset: -1px -1px auto; height: 100%; }
+/* La flèche ↗ dans l'angle : « ouvrir ». */
+.v-ouvrir { position: absolute; top: 16px; inset-inline-end: 16px; width: 18px; height: 18px; color: var(--text); opacity: 0.9; }
+
+/* Barre du bas : une pilule de verre, des disques ; l'onglet ouvert est un disque blanc. */
+:root .nav-bas {
+  background: var(--verre); border: 1px solid var(--verre-bord);
+  box-shadow: var(--verre-reflet), var(--verre-ombre);
+  padding: 6px; gap: 6px; width: auto; min-width: 0;
+}
+:root .nav-onglet {
+  flex: none; width: 58px; height: 58px; min-height: 0; padding: 0; border-radius: 50%; gap: 0;
+  background: rgba(255, 255, 255, 0.06); color: var(--text); font-size: 0; letter-spacing: 0;
+  transition: background-color 0.3s var(--ease-out), color 0.3s var(--ease-out), transform 0.4s var(--ease-ressort);
+}
+:root .nav-onglet svg { width: 23px; height: 23px; stroke-width: 1.5; }
+:root .nav-onglet.actif, :root:not([data-theme='light']) .nav-onglet.actif { background: #ffffff; color: #0b0b0c; }
+:root .nav-onglet:active { transform: scale(0.9); transition-duration: 0.12s; }
+:root .nav-ico b { background: var(--v-rouge); font-size: 10px; }
+:root .phone.a-nav .page-body { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+
+/* Feuilles posées sur la carte : verre fumé, grands coins, poignée fine. */
+:root .sheet {
+  border-top-left-radius: 30px; border-top-right-radius: 30px; border-bottom: 0;
+  animation: sheet-up 0.55s var(--ease-out);
+}
+:root .sheet .grabber { width: 40px; height: 4px; background: rgba(255, 255, 255, 0.22); }
+:root .sheet-pied { background: var(--verre-dense); border-top: 1px solid var(--stroke); -webkit-backdrop-filter: blur(30px) saturate(1.3) !important; backdrop-filter: blur(30px) saturate(1.3) !important; }
+:root .course-retour-point { background: var(--v-vert); box-shadow: 0 0 0 4px rgba(60, 204, 110, 0.2); }
+
+/* ---------------------------------------------------------------- Boutons : blancs, capsules */
+.btn {
+  border-radius: 999px; min-height: 52px; font: 400 16px/1.2 var(--font-body); letter-spacing: 0;
+  transition: transform 0.4s var(--ease-ressort), filter 0.2s, background-color 0.25s, color 0.25s;
+}
+.btn:active { transform: var(--press); transition-duration: 0.12s; }
+:root .btn-primary, :root .sans-couleur .btn-primary, :root .cl-principal, :root .cl-envoyer, :root .dv-go.on {
+  background: #ffffff; color: #0b0b0c; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) inset, 0 12px 30px -16px rgba(255, 255, 255, 0.25);
+}
+:root .btn-primary:disabled, :root .btn-primary[disabled] { opacity: 0.35; filter: none; }
+:root .btn-ghost, :root .sans-couleur .btn-ghost, :root .cl-secondaire, :root .cl-bouton { background: var(--remplissage); border: 1px solid var(--stroke); color: var(--text); box-shadow: none; }
+:root .btn-danger { background: rgba(255, 64, 54, 0.14); border: 1px solid rgba(255, 64, 54, 0.6); color: #ff6b62; box-shadow: none; }
+:root .btn-annuler { background: var(--remplissage); border: 0; color: var(--danger-ink); }
+:root .cl-bouton.cl-chat-jaune { background: var(--remplissage); border: 1px solid var(--stroke); color: var(--text); box-shadow: none; }
+:root .cl-bouton.cl-chat-jaune .cl-pastille { box-shadow: none; }
+:root .btn svg, :root .cl-bouton svg { stroke-width: 1.6; }
+
+/* ---------------------------------------------------------------- Champs, capsules, sélection */
+:root .field, :root .dv-input, :root .cl-saisie input, :root .sup-input input, :root .adm-input {
+  background: var(--surface); border: 1px solid var(--stroke); border-radius: 16px; box-shadow: none; color: var(--text);
+  transition: border-color 0.2s, background-color 0.2s;
+}
+:root .field:focus-within, :root .sans-couleur .field:focus-within, :root .dv-input:focus { background: var(--surface-2); border-color: rgba(255, 255, 255, 0.4); box-shadow: none; }
+.otp-box { background: var(--surface); border: 1px solid var(--stroke); border-radius: 16px; }
+.otp-box.actif { border-color: rgba(255, 255, 255, 0.5); background: var(--surface-2); box-shadow: none; }
+.otp-dev { border-radius: 12px; background: var(--surface); border: 1px solid var(--stroke) !important; }
+
+/* Recherche de l'accueil : une capsule de verre, « Plus tard » en disque. */
+:root .hub-barre, :root:not([data-theme='light']) .hub-barre {
+  background: var(--verre); border: 1px solid var(--verre-bord); box-shadow: var(--verre-reflet); min-height: 56px; border-radius: 999px;
+  -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px);
+}
+:root .hub-search span { color: var(--text-dim); font-weight: 300; }
+:root .hub-tard, :root:not([data-theme='light']) .hub-tard { background: rgba(255, 255, 255, 0.1); color: var(--text); box-shadow: none; border-radius: 999px; }
+:root .hub-point { background: var(--v-vert); box-shadow: 0 0 0 4px rgba(60, 204, 110, 0.2); }
+:root .hub-cloche { background: var(--verre); border: 1px solid var(--verre-bord); border-radius: 50%; }
+:root .hub-cloche svg { stroke-width: 1.5; }
+:root .hub-cloche b, :root .nav-ico b, :root .hub-menu-n, :root .menu-pastille, :root .dv-bell-n, :root .dv-dot { background: var(--v-rouge); }
+
+/* Capsules de choix : cerclées ; la capsule active est pleine, blanche. */
+:root .chip, :root .sans-couleur .chip, :root .dv-pill, :root .dv-seg button {
+  background: transparent; border: 1px solid var(--stroke-strong); color: var(--text); border-radius: 999px; font-weight: 400;
+  transition: background-color 0.25s var(--ease-out), color 0.25s, border-color 0.25s, transform 0.4s var(--ease-ressort);
+}
+:root .chip.active, :root .sans-couleur .chip.active, :root .dv-seg button.on { background: #ffffff; border-color: #ffffff; color: #0b0b0c; }
+:root .dv-pill.gold { border-color: rgba(232, 137, 58, 0.6); color: var(--v-orange); background: rgba(232, 137, 58, 0.1); }
+
+/* Gammes et options : des lignes de verre fin, un filet blanc quand c'est choisi. */
+:root .veh, :root .opt, :root .plan-card, :root .palier, :root .card, :root .compte-carte, :root .perk, :root .svc-card, :root .dv-stat.accent, :root .dv-go-card, :root .dv-item, :root .dv-banner, :root .cl-arrivee, :root .cl-info, :root .cl-arret-cours, :root .cl-arret-liste, :root .route-option {
+  background: var(--surface); border: 1px solid var(--stroke); border-radius: 22px; box-shadow: none; color: var(--text);
+}
+:root .veh.active, :root .opt.active, :root .sans-couleur .opt.active, :root .plan-card.actif, :root .palier.actif, :root .route-option.active {
+  background: var(--surface-2); border-color: rgba(255, 255, 255, 0.55); box-shadow: none;
+}
+:root .veh .price, :root .veh-prix { font: 300 24px/1 var(--font-display); letter-spacing: -0.02em; }
+:root .veh-eta { color: var(--text-dim); font-weight: 400; }
+:root .badge.green, :root .sans-couleur .badge.green { background: rgba(60, 204, 110, 0.12); border: 1px solid rgba(60, 204, 110, 0.5); color: var(--v-vert); border-radius: 999px; }
+:root .badge { border-radius: 999px; font-weight: 400; }
+
+/* Interrupteurs : fins, blancs quand ils sont allumés. */
+:root .toggle, :root .sans-couleur .toggle, :root .dv-switch { width: 50px; height: 30px; border: 1px solid var(--stroke-strong); border-radius: 999px; background: rgba(255, 255, 255, 0.06); transition: background-color 0.3s var(--ease-out), border-color 0.3s; }
+:root .toggle span { top: 2px; inset-inline-start: 2px; width: 24px; height: 24px; background: #9a9aa1; box-shadow: none; transition: inset-inline-start 0.4s var(--ease-ressort), background-color 0.2s; }
+:root .toggle.on, :root .sans-couleur .toggle.on { background: #ffffff; border-color: #ffffff; }
+:root .toggle.on span, :root .sans-couleur .toggle.on span { inset-inline-start: 22px; background: #0b0b0c; }
+
+/* ---------------------------------------------------------------- Pastilles d'état (signature) */
+.v-etat {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 14px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.05); color: var(--text);
+  font: 400 13.5px/1 var(--font-body); white-space: nowrap;
+}
+.v-etat.ok, .v-etat.vert { border-color: rgba(60, 204, 110, 0.55); color: var(--v-vert); background: rgba(60, 204, 110, 0.08); }
+.v-etat.alerte, .v-etat.orange { border-color: rgba(232, 137, 58, 0.6); color: var(--v-orange); background: rgba(232, 137, 58, 0.1); }
+.v-etat.danger, .v-etat.rouge { border-color: rgba(255, 64, 54, 0.6); color: var(--v-rouge); background: rgba(255, 64, 54, 0.1); }
+.v-etat.bleu { border-color: rgba(61, 134, 245, 0.6); color: var(--v-bleu); background: rgba(61, 134, 245, 0.1); }
+.v-etat i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+/* Liaisons (GPS, LTE) : pictogramme fin + libellé gris. */
+.v-liaisons { display: flex; gap: 14px; align-items: center; color: var(--text-dim); font: 400 13px/1 var(--font-body); }
+.v-liaison { display: inline-flex; align-items: center; gap: 5px; }
+.v-liaison svg { width: 16px; height: 16px; stroke-width: 1.5; }
+.v-liaison.ok svg { color: var(--v-vert); }
+.v-liaison.off { color: var(--text-faint); }
+
+/* ---------------------------------------------------------------- Icônes : traits fins dans des disques */
+.objet-ios, :root .objet-ios {
+  border-radius: 50%; color: var(--text);
+  background: rgba(255, 255, 255, 0.07); border: 1px solid var(--stroke); box-shadow: none;
+}
+.objet-ios svg, :root .objet-ios svg { width: 52%; height: 52%; color: var(--text); stroke-width: 1.5; }
+:root .list-ico:has(.objet-ios), :root .menu-ico:has(.objet-ios), :root .veh-ico.pack-ico:has(.objet-ios) { background: none; border: 0; box-shadow: none; width: auto; height: auto; min-width: 34px; }
+.sos-num .objet-ios, .sos-direct .objet-ios, .btn .objet-ios { background: rgba(255, 255, 255, 0.16); border: 0; }
+:root .list-ico, :root .svc-mini-illus, :root .dv-item-ico, :root .dv-banner-ico, :root .menu-ico { background: rgba(255, 255, 255, 0.07); border: 1px solid var(--stroke); color: var(--text); border-radius: 50%; box-shadow: none; }
+:root .list-ico svg, :root .dv-item-ico svg, :root .menu-ico svg { stroke-width: 1.5; }
+
+/* ---------------------------------------------------------------- Compte : groupes en verre */
+:root .menu-groupe { background: var(--surface); border: 1px solid var(--stroke); border-radius: 26px; }
+:root .menu-ligne { min-height: 64px; gap: 14px; padding: 12px 16px; transition: background-color 0.25s var(--ease-out); }
+:root button.menu-ligne:active { background: var(--surbrillance); transition-duration: 0.05s; }
+:root .menu-ligne + .menu-ligne::before { inset-inline: 64px 0; height: 1px; background: var(--stroke); opacity: 1; }
+:root .menu-ico { width: 36px; height: 36px; }
+:root .menu-texte strong { font: 400 16.5px/1.3 var(--font-body); letter-spacing: 0; }
+:root .menu-texte small { font-size: 13px; color: var(--text-dim); font-weight: 300; }
+:root .menu-ligne > svg:last-child { color: var(--chevron) !important; }
+:root .menu-nouveau { background: rgba(61, 134, 245, 0.14); color: var(--v-bleu); border: 1px solid rgba(61, 134, 245, 0.4); border-radius: 999px; }
+:root .menu-verifie { background: var(--v-bleu); color: #ffffff; }
+:root .menu-bulle > span, :root .sans-couleur .menu-bulle > span {
+  width: 64px; height: 64px; color: var(--text); background: rgba(255, 255, 255, 0.07); border: 1px solid var(--stroke); box-shadow: none;
+  transition: transform 0.4s var(--ease-ressort);
+}
+:root .menu-bulle svg { color: var(--text); stroke-width: 1.5; }
+:root .menu-bulle { font: 400 13px/1.2 var(--font-body); }
+:root .menu-avatar .profil-avatar.initiales, :root .profil-avatar.initiales { background: #2a2a2e; color: #ffffff; font-family: var(--font-display); font-weight: 300; }
+
+/* ---------------------------------------------------------------- Accueil : tuiles de verre fumé */
+.tuile { transition: transform 0.45s var(--ease-ressort); }
+.tuile:active { transform: scale(0.95); transition-duration: 0.12s; }
+.tuile-fond, :root .tuile-fond, :root:not([data-theme='light']) .tuile-fond, .tuile.ronde .tuile-fond, :root:not([data-theme='light']) .tuile.ronde .tuile-fond {
+  background:
+    radial-gradient(70% 60% at 100% 0%, rgba(255, 255, 255, 0.10), transparent 70%),
+    linear-gradient(180deg, #19191c 0%, #111113 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 22px 36px -24px rgba(0, 0, 0, 0.95);
+}
+.tuile-nom { font: 400 13px/1.25 var(--font-body); letter-spacing: 0; color: var(--text); }
+.tuile.grande .tuile-nom { font-size: 16px; }
+.tuile-note { color: var(--text-dim); font-weight: 300; }
+/* Les objets de l'accueil : la palette noir, gris et blanc, éclairée comme dans un studio. */
+:root .tuile-fond .objet, :root .tuile-fond .vehicule { filter: saturate(0.15) contrast(1.06) brightness(1.02); }
+
+/* ---------------------------------------------------------------- Listes */
+:root .list-row.list-btn, :root .hub-body .list-row.list-btn { border-radius: 20px; background: var(--surface); border: 1px solid var(--stroke); transition: background-color 0.25s var(--ease-out), transform 0.4s var(--ease-ressort); }
+:root .list-row.list-btn:active { background: var(--surbrillance); transform: scale(0.985); transition-duration: 0.08s; }
+:root .list-btn > svg:last-child, :root .list-row > svg:last-child { color: var(--chevron) !important; }
+:root .sheet .list-row.list-btn { background: none; border: 0; }
+:root .sheet .list-row.list-btn:active { background: var(--surbrillance); }
+
+/* ---------------------------------------------------------------- Carte : boutons ronds, repères, tracés */
+:root .carte-gps { width: 46px; height: 46px; border-radius: 50%; }
+/* Rangée de commandes de carte : disques de verre alignés (zoom, itinéraire, boussole, position). */
+.v-carte-commandes { position: absolute; z-index: 24; inset-inline: 14px; top: calc(max(18px, env(safe-area-inset-top)) + 62px); display: flex; gap: 8px; pointer-events: none; }
+.v-carte-commandes button {
+  pointer-events: auto; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--bulle-bord); background: var(--bulle-fond); color: var(--text);
+  display: grid; place-items: center; cursor: pointer; -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px); box-shadow: var(--verre-reflet);
+  transition: transform 0.4s var(--ease-ressort), background-color 0.2s;
+}
+.v-carte-commandes button svg { width: 20px; height: 20px; stroke-width: 1.5; }
+.v-carte-commandes button:active { transform: scale(0.9); transition-duration: 0.12s; }
+/* Sous la carte satellite, la feuille et les coins arrondis laissent voir du noir. */
+.carte-google, .screen.choix-carte:has(.choix-carte-google), [data-theme='dark'] .carte-google { --sol-google: #0b0b0c; background: #0b0b0c; }
+/* Tons de la carte satellite : verts éteints, gris froids, un léger voile sombre en haut. */
+.carte-hote, .carte-ml, .orion-leaflet, .choix-carte-ml { filter: saturate(0.62) contrast(1.06) brightness(0.86); }
+.carte-moi::before { background: rgba(61, 134, 245, 0.2); }
+.carte-moi span { background: #3d86f5; border-color: #0b0b0c; }
+/* Repère du véhicule : halo pointillé autour, comme le rayon d'un véhicule sélectionné. */
+.v-halo { position: absolute; width: 120px; height: 120px; border-radius: 50%; border: 1.5px dashed rgba(255, 64, 54, 0.85); transform: translate(-50%, -50%); pointer-events: none; animation: v-halo 8s linear infinite; }
+@keyframes v-halo { to { transform: translate(-50%, -50%) rotate(360deg); } }
+/* Pastilles de carte (pins) : disques de couleur, pictogramme blanc. */
+.v-pin { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: #5b5b61; border: 2px solid rgba(255, 255, 255, 0.85); box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.9); }
+.v-pin svg { width: 15px; height: 15px; stroke-width: 1.8; }
+.v-pin.bleu { background: var(--v-bleu); } .v-pin.rose { background: var(--v-rose); } .v-pin.orange { background: var(--v-orange); } .v-pin.rouge { background: var(--v-rouge); }
+.v-pin.blanc { background: #f4f4f5; color: #0b0b0c; }
+.carte-trajet strong { font-weight: 400; }
+.carte-trajet, .carte-trajet i, .carte-trajet em { color: var(--text-dim); font-weight: 300; }
+.carte-trajet strong { color: var(--text); }
+
+/* ---------------------------------------------------------------- Logo : monochrome */
+/* La marque se pose en blanc et gris sur le noir ; le vert ORION revient dans les autres styles. */
+:root .logo-app, :root .hub-logo-volume, :root .splash-logo, :root .dv-hero-brand img, :root .dv-login-brand img { filter: grayscale(1) contrast(1.1) brightness(1.05); }
+:root .hub-logo { background: #ffffff; color: #0b0b0c; }
+
+/* ---------------------------------------------------------------- Bienvenue, ouverture */
+:root .onb, :root:not([data-theme='light']) .onb { background: linear-gradient(180deg, rgba(11, 11, 12, 0) 26%, rgba(11, 11, 12, 0.9) 50%, #0b0b0c 64%); }
+:root .splash { background: #0b0b0c; }
+
+/* ---------------------------------------------------------------- Mouvement */
+.screen { animation: ecran-entree 0.5s var(--ease-out); }
+@keyframes ecran-entree { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes sheet-up { from { transform: translateY(30%); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .tuile, .btn, .chip, .nav-onglet, .bulle, .menu-bulle > span, .v-halo { transition: none !important; animation: none !important; }
+}
+
+/* ---------------------------------------------------------------- ORION Pro */
+:root .dv-tabs {
+  position: absolute; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20;
+  display: flex; gap: 6px; padding: 6px; border-top: 0; border-radius: 999px; width: auto;
+  background: var(--verre); border: 1px solid var(--verre-bord); box-shadow: var(--verre-reflet), var(--verre-ombre);
+}
+:root .dv-tab { width: 50px; height: 50px; padding: 0; border-radius: 50%; gap: 0; background: rgba(255, 255, 255, 0.06); color: var(--text); font-size: 0; transition: background-color 0.3s var(--ease-out), color 0.3s, transform 0.4s var(--ease-ressort); }
+:root .dv-tab svg { width: 21px; height: 21px; stroke-width: 1.5; }
+:root .dv-tabs .dv-tab.on, :root:not([data-theme='light']) .dv-tabs .dv-tab.on { background: #ffffff; color: #0b0b0c; }
+:root .dv-tab:active { transform: scale(0.9); transition-duration: 0.12s; }
+:root .dv-page, :root .dv-app > .dv-page { padding-bottom: calc(104px + env(safe-area-inset-bottom)) !important; }
+:root .dv-stat-value { font: 300 26px/1.1 var(--font-display); letter-spacing: -0.02em; }
+:root .dv-stat-label { font-weight: 400; color: var(--text-dim); }
+:root .dv-section-title, :root .dv-go-title { font-weight: 400; }
+:root .dv-go { background: var(--surface); border: 1px solid var(--stroke); color: var(--text); border-radius: 26px; }
+:root .dv-go.on { background: #ffffff; color: #0b0b0c; border-color: #ffffff; }
+:root .dv-go.on .dv-go-knob { background: rgba(0, 0, 0, 0.1); }
+:root .dv-go.paused { background: rgba(232, 137, 58, 0.14); color: var(--v-orange); border-color: rgba(232, 137, 58, 0.6); }
+:root .dv-go-knob { background: rgba(255, 255, 255, 0.08); border: 1px solid var(--stroke); color: var(--text); }
+:root .dv-home-map, :root .dv-ride-map { border-radius: 26px; border: 1px solid var(--stroke); }
+:root .dv-link { background: var(--verre); border: 1px solid var(--verre-bord); color: var(--text-dim); border-radius: 999px; font-weight: 400; }
+:root .dv-link.online i { background: var(--v-vert); box-shadow: 0 0 8px var(--v-vert); }
+:root .dv-banner.success { background: rgba(60, 204, 110, 0.08); border-color: rgba(60, 204, 110, 0.4); }
+:root .dv-banner.warn { background: rgba(232, 137, 58, 0.08); border-color: rgba(232, 137, 58, 0.45); }
+:root .dv-banner.danger { background: rgba(255, 64, 54, 0.08); border-color: rgba(255, 64, 54, 0.5); }
+:root .dv-bar { background: rgba(255, 255, 255, 0.08); }
+:root .dv-bar span.green { background: #ffffff; }
+:root .dv-bar span.gold { background: var(--v-orange); }
+:root .dv-ring-n { font-weight: 300; }
+:root .dv-offer, :root .dv-ride-sheet, :root .dv-nav-feuille { border-top-left-radius: 30px; border-top-right-radius: 30px; }
+:root .dv-offer-back { background: rgba(0, 0, 0, 0.55); }
+:root .dv-item-ico:has(.objet-ios) { background: none; border: 0; }
+:root .dv-hero { background: var(--surface); border: 1px solid var(--stroke); border-radius: 26px; }
+:root .dv-hero-kpi strong { font: 300 24px/1.1 var(--font-display); }

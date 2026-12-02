@@ -8,10 +8,13 @@
  *    sombre purs (aucune teinte dans les fonds) ; les sept autres teintent légèrement l'app.
  */
 import { ACCENTS, useTheme, type Accent, type ThemeMode } from '../theme';
+import { STYLES, type StyleApp } from '../styleApp';
 import { IconCheck } from '../icons';
 
 export function ChoixTheme({ libelles }: { libelles: Record<ThemeMode, string> }) {
-  const { mode, setMode } = useTheme();
+  const { mode, setMode, style } = useTheme();
+  // Le Style Verre est sombre par construction : pas de choix de thème tant qu'il est actif.
+  if (style === 'verre') return null;
   const ordre: ThemeMode[] = ['light', 'dark', 'system'];
   return (
     <div className="theme-choix" role="radiogroup" aria-label={libelles.system}>
@@ -52,7 +55,8 @@ function Interrupteur({ titre, detail, actif, onChange }: { titre: string; detai
  * désactivé, l'app reste en blanc pur (ou noir pur en sombre).
  */
 export function MelerCouleurs({ titre, detail }: { titre: string; detail: string }) {
-  const { meler, setMeler } = useTheme();
+  const { meler, setMeler, style } = useTheme();
+  if (style === 'verre') return null;
   return <Interrupteur titre={titre} detail={detail} actif={meler} onChange={setMeler} />;
 }
 
@@ -60,6 +64,30 @@ export function MelerCouleurs({ titre, detail }: { titre: string; detail: string
 export function StyleOrion({ titre, detail }: { titre: string; detail: string }) {
   const { styleOrion, setStyleOrion } = useTheme();
   return <Interrupteur titre={titre} detail={detail} actif={styleOrion} onChange={setStyleOrion} />;
+}
+
+/**
+ * DESSIN DE L'APP : trois vignettes — « Verre » (2.8 : nuit, verre fumé, télémétrie), « Apple »
+ * (2.7 : blanc pur, couleurs système) et « Orion » (2.6 : tuiles, icônes au trait). Chaque
+ * vignette montre le dessin qu'elle donne ; celle choisie est cerclée.
+ */
+export function ChoixStyle({ titre, detail, libelles }: { titre: string; detail: string; libelles: Record<StyleApp, string> }) {
+  const { style, setStyle } = useTheme();
+  return (
+    <div className="reglage-style">
+      <span className="col grow"><strong>{titre}</strong><small>{detail}</small></span>
+      <div className="style-choix" role="radiogroup" aria-label={titre}>
+        {STYLES.map((s) => (
+          <button key={s} type="button" role="radio" aria-checked={style === s} className={`style-option style-${s}${style === s ? ' active' : ''}`} onClick={() => setStyle(s)}>
+            <span className="style-vignette" aria-hidden="true">
+              <span className="style-ecran"><i className="style-carte" /><i className="style-ligne longue" /><i className="style-ligne" /><i className="style-point" /></span>
+            </span>
+            <span className="style-nom">{libelles[s]}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 export function ChoixCouleur({ libelle, titre }: { libelle: (a: Accent) => string; titre: string }) {

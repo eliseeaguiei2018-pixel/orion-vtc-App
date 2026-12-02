@@ -78,7 +78,8 @@ export function useCarteReelle(boite: React.RefObject<HTMLDivElement | null>, th
     void chargerML().then((ml) => {
       if (annule || !boite.current) return;
       const m = new ml.Map({
-        container: boite.current, style: styleOrion(theme, config), center: vue.center, zoom: vue.zoom,
+        // Style Verre : la carte de la salle de contrôle, en relief (bâtiments en volume, terrain ombré).
+        container: boite.current, style: styleOrion(theme === 'light' ? 'light' : 'verre', config), center: vue.center, zoom: vue.zoom, pitch: 42,
         attributionControl: false, dragRotate: false, pitchWithRotate: false, fadeDuration: 120,
       });
       m.addControl(new ml.AttributionControl({ compact: true, customAttribution: config.attribution }), 'bottom-left');

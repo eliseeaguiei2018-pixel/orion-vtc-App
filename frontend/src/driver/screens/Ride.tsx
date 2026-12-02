@@ -10,6 +10,7 @@ import { lienTel, numeroLisible } from '../../telephone';
 import { aTraduire, localeCourante, tr } from '../i18n';
 import { AvisNouvelArret, BoutonEspeces, BoutonsCourse, EcranAppel, FenetreChat, PanneauArrets, useCourseLive } from '../../CourseLiveUI';
 import { isLiveBackend } from '../../api';
+import { PodVehicule } from '../../components/PodVehicule';
 import { connexionCourse, type SonServeur } from '../../courseLive';
 import { definirVoixDeBord, deverrouillerAudio, direAccueil, parler } from '../../voix';
 import { loadSession } from '../session';
@@ -298,6 +299,13 @@ export function RideScreen({ app, ride }: { app: DriverApp; ride: ActiveRide }) 
             <div className="faint" style={{ fontSize: 12 }}>{billable > 0 ? tr('Prix fixe + attente {0}', [fcfa(billable * wait.feePerMin)]) : tr('Prix fixe')}</div>
           </div>
         </div>
+        {/* Style Verre : la fiche télémétrie du véhicule du chauffeur (plan filaire, état, liaisons). */}
+        <PodVehicule
+          titre={app.driver?.vehicleModel || tr('Véhicule ORION')} sousTitre={<>{app.driver?.vehiclePlate ?? '—'} · {app.driver?.matricule ?? ''}</>}
+          vehicule={livraison ? 'scooter' : 'berline'} compact
+          etat={ride.status === 'in_progress' ? { libelle: tr('En course'), ton: 'bleu' } : ride.status === 'arrived' ? { libelle: tr('Sur place'), ton: 'ok' } : { libelle: tr('En route'), ton: 'neutre' }}
+          gps={Boolean(app.position)} reseau={isLiveBackend()}
+        />
         {/* Choix du client : itinéraire (pont à péage ou voie normale) et mise à disposition. */}
         {(ride.itineraire || ride.miseADisposition) && (
           <div className="row" style={{ gap: 6, flexWrap: 'wrap', margin: '8px 0 2px' }}>

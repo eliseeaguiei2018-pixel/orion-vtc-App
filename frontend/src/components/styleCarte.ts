@@ -39,8 +39,25 @@ const CLAIR: Palette = {
   lieux: { manger: '#c2410c', commerce: '#1d4ed8', culte: '#6d28d9', sante: '#b91c1c', ecole: '#92400e', argent: '#0f766e', hotel: '#be185d', loisirs: '#15803d', transport: '#475569', bureau: '#3f4a63' },
 };
 
+/**
+ * STYLE VERRE (2.8) : la carte d'une salle de contrôle de nuit. Terres vert-gris éteintes,
+ * lagune presque noire, bâtiments en volume (extrusion) dès qu'on s'approche, relief ombré
+ * (tuiles d'altitude ouvertes) ; les grands axes sont des traits blancs fins, les rues de
+ * quartier des traits gris. Les tracés de l'app (itinéraire, approche) se dessinent en blanc.
+ */
+const VERRE: Palette = {
+  fond: '#1a211d', residentiel: '#1e2621', parc: '#223527', eau: '#0a1216', batiment: '#262b2d', batimentBord: '#30363a',
+  mineure: '#2c3034', mineureBord: '#121416', secondaire: '#454a50', secondaireBord: '#121416',
+  principale: '#9ea3ab', principaleBord: '#15171a', autoroute: '#d9dce1', autorouteBord: '#15171a',
+  pontBord: '#f3f4f6', chantier: '#8a8f99', texte: '#9ea3ad', texteFort: '#f0f1f4', halo: '#111315', texteEau: '#5f8ea6',
+  lieux: { manger: '#d8a06a', commerce: '#8fb3e0', culte: '#b9a8e8', sante: '#e89a9a', ecole: '#d1b08a', argent: '#7fc9bf', hotel: '#e0a2c0', loisirs: '#9ccfa9', transport: '#a9b3bf', bureau: '#b9c3d6' },
+};
+/** Tuiles d'altitude ouvertes (Mapzen Terrain Tiles, AWS Open Data) : relief ombré du Style Verre. */
+export const RELIEF_TUILES = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+
+let finesse = 1;
 const largeur = (base: number, z18: number): ExpressionSpecification =>
-  ['interpolate', ['exponential', 1.5], ['zoom'], 10, base * 0.35, 13, base, 18, z18];
+  ['interpolate', ['exponential', 1.5], ['zoom'], 10, base * 0.35 * finesse, 13, base * finesse, 18, z18 * finesse];
 const classe = (...c: string[]): ExpressionSpecification => ['match', ['get', 'class'], c, true, false];
 const nom: ExpressionSpecification = ['coalesce', ['get', 'name:fr'], ['get', 'name']];
 
@@ -57,10 +74,15 @@ const REPERES: ExpressionSpecification = ['any',
   ['match', ['get', 'subclass'], ['supermarket', 'marketplace', 'department_store', 'mall', 'bus_station'], true, false]];
 const SANS_INTERET = ['gate', 'toilets', 'parking', 'shelter', 'waste_basket', 'drinking_water', 'information', 'telephone', 'post', 'recycling', 'motorcycle_parking'];
 
-export function styleOrion(mode: 'dark' | 'light', cfg: VectorConfig): StyleSpecification {
+export type ModeCarte = 'dark' | 'light' | 'verre';
+
+export function styleOrion(mode: ModeCarte, cfg: VectorConfig): StyleSpecification {
   // Polices livrées avec l'app : mêmes fontes, dossiers sans espaces.
   const police = (nom: string) => (cfg.policesLocales ? nom.replace(/ /g, '') : nom);
-  const P = mode === 'light' ? CLAIR : SOMBRE;
+  const P = mode === 'light' ? CLAIR : mode === 'verre' ? VERRE : SOMBRE;
+  const verre = mode === 'verre';
+  // Style Verre : une voirie plus fine, des traits plutôt que des rubans.
+  finesse = verre ? 0.62 : 1;
   const routes = (_n: string, filtre: ExpressionSpecification, pont: boolean) => {
     const base: ExpressionSpecification = pont
       ? ['all', filtre, ['==', ['get', 'brunnel'], 'bridge']]
@@ -104,6 +126,9 @@ export function styleOrion(mode: 'dark' | 'light', cfg: VectorConfig): StyleSpec
       // Tous les lieux de l'index (OpenStreetMap complet + Overture Maps) : remplie par la
       // carte une fois l'index chargé — vide d'ici là, les lieux des tuiles restent affichés.
       ...(cfg.lieuxIndex ? { index: { type: 'geojson' as const, data: { type: 'FeatureCollection' as const, features: [] }, maxzoom: 16, buffer: 48 } } : {}),
+      // Relief ombré (Style Verre) : altitudes ouvertes, encodage « terrarium ». Hors ligne, les
+      // tuiles manquent et le relief ne se dessine pas : la carte reste entière.
+      ...(verre ? { relief: { type: 'raster-dem' as const, tiles: [RELIEF_TUILES], encoding: 'terrarium' as const, tileSize: 256, maxzoom: 14 } } : {}),
     },
     layers: [
       { id: 'fond', type: 'background', paint: { 'background-color': P.fond } },
@@ -112,10 +137,25 @@ export function styleOrion(mode: 'dark' | 'light', cfg: VectorConfig): StyleSpec
       { id: 'vegetation', type: 'fill', source: 'osm', 'source-layer': 'landcover', filter: classe('wood', 'grass', 'farmland', 'wetland'), paint: { 'fill-color': P.parc, 'fill-opacity': 0.7 } },
       { id: 'eau', type: 'fill', source: 'osm', 'source-layer': 'water', paint: { 'fill-color': P.eau } },
       { id: 'cours-eau', type: 'line', source: 'osm', 'source-layer': 'waterway', paint: { 'line-color': P.eau, 'line-width': largeur(1.4, 8) } },
-      {
-        id: 'batiments', type: 'fill', source: 'osm', 'source-layer': 'building', minzoom: 14,
-        paint: { 'fill-color': P.batiment, 'fill-outline-color': P.batimentBord, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0, 15.5, 1] },
-      },
+      ...(verre ? [{
+        id: 'relief', type: 'hillshade' as const, source: 'relief', maxzoom: 15,
+        paint: { 'hillshade-exaggeration': 0.32, 'hillshade-shadow-color': '#050607', 'hillshade-highlight-color': '#3c4a40', 'hillshade-accent-color': '#101412' },
+      }] : []),
+      verre
+        ? {
+          // Bâtiments en volume : la ville se lit en relief quand on s'approche, comme sur une maquette.
+          id: 'batiments', type: 'fill-extrusion' as const, source: 'osm', 'source-layer': 'building', minzoom: 14,
+          paint: {
+            'fill-extrusion-color': P.batiment,
+            'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 14, 0, 15.5, ['coalesce', ['get', 'render_height'], 6]] as ExpressionSpecification,
+            'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0] as ExpressionSpecification,
+            'fill-extrusion-opacity': 0.92,
+          },
+        }
+        : {
+          id: 'batiments', type: 'fill' as const, source: 'osm', 'source-layer': 'building', minzoom: 14,
+          paint: { 'fill-color': P.batiment, 'fill-outline-color': P.batimentBord, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0, 15.5, 1] as ExpressionSpecification },
+        },
       // Voies EN CONSTRUCTION (ex. autoroute de contournement, échangeurs en chantier).
       {
         id: 'chantiers', type: 'line', source: 'osm', 'source-layer': 'transportation',

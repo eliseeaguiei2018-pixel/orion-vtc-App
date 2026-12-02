@@ -386,7 +386,8 @@ function CarteFlotte({ flotte, courses, theme, masse, enService, enCoursTotal }:
     void chargerML().then((ml) => {
       if (annule || !boite.current) return;
       const m = new ml.Map({
-        container: boite.current, style: styleOrion(theme, config), center: [-3.995, 5.333], zoom: 11.9,
+        // Style Verre : la carte de la salle de contrôle, en relief.
+        container: boite.current, style: styleOrion(theme === 'light' ? 'light' : 'verre', config), center: [-3.995, 5.333], zoom: 11.9, pitch: 40,
         attributionControl: false, dragRotate: false, pitchWithRotate: false, fadeDuration: 120,
       });
       m.addControl(new ml.AttributionControl({ compact: true, customAttribution: config.attribution }), 'bottom-left');

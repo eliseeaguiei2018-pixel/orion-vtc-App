@@ -8,6 +8,9 @@ import { useState, type CSSProperties } from 'react';
 import { SosCarte, SupervisionMap } from '../SupervisionMap';
 import { LIVE, adminGet, fcfa } from '../api';
 import type { Alert, ContactLigne, ContactUrgence, FleetUnit, Overview, SecurityAttempt, SosDossier, Stats } from '../types';
+import { PodVehicule } from '../../components/PodVehicule';
+import { Reconstitution } from '../../components/Reconstitution';
+import { zonesDepuisMotif, type ZoneVehicule } from '../../components/PlanVehicule';
 import { AvatarChauffeur, Drawer, Kpi, statusLabel } from '../ui';
 import { lienTel } from '../../telephone';
 import { Objet, objetUrgence } from '../../components/Vehicules';
@@ -321,6 +324,28 @@ export function SosDrawer({ d, canWrite, onClose, onMessage, onCloseAlert, onPdf
       </div>
 
       <DemandesAgent d={d} canWrite={canWrite} onContact={onContact} onFaite={onDemandeFaite} />
+
+      {/* Style Verre : la scène reconstituée d'après le motif de l'alerte, et le plan filaire du véhicule. */}
+      {d.vehicle && (() => {
+        const motif = `${a.kind} ${a.note ?? ''} ${a.resume ?? ''} ${(a.chat ?? []).map((c) => c.text ?? '').join(' ')}`;
+        const accident = /accident|choc|collision|impact|crash/i.test(motif) || (a.impactG ?? 0) >= 2;
+        const panne = /panne|batterie|immobil|crev|moteur/i.test(motif);
+        const zones = zonesDepuisMotif(motif, accident ? 'accident' : 'panne');
+        if (accident && Object.keys(zones).length === 0) { zones.arriere = 'accident'; zones['porte-ar'] = 'accident'; }
+        if (panne && Object.keys(zones).length === 0) zones.avant = 'panne';
+        const zone = (Object.keys(zones)[0] ?? 'arriere') as ZoneVehicule;
+        return (
+          <>
+            <h4 className="adm-drawer-sec">Scène reconstituée</h4>
+            <Reconstitution type={accident ? 'accident' : panne ? 'panne' : 'rien'} zone={zone} legende={`${a.zoneName ?? 'Position GPS'} · ${new Date(a.createdAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`} />
+            <PodVehicule
+              toujours titre={d.vehicle.model} sousTitre={`${d.vehicle.plate} · ${d.driver?.name ?? ''}`} zones={zones}
+              etat={accident ? { libelle: 'Accident', ton: 'danger' } : panne ? { libelle: 'Panne', ton: 'alerte' } : { libelle: SOS_KIND[a.kind] ?? a.kind, ton: 'alerte' }}
+              gps={Boolean(d.telemetry?.points)} reseau={open}
+            />
+          </>
+        );
+      })()}
 
       <h4 className="adm-drawer-sec">Fiche véhicule (à dicter à la police)</h4>
       {d.vehicle ? (

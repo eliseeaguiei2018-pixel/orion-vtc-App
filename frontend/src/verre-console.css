@@ -1,0 +1,147 @@
+/* ==========================================================================================
+   ORION 2.8 — « STYLE VERRE » : CONSOLE ET TABLEAU DE BORD
+   ==========================================================================================
+   La même direction que les apps (verre.css) pour la salle de contrôle : noir presque pur,
+   panneaux graphite, filets à 8 % de blanc, titres et grands chiffres en Inter léger,
+   libellés en Outfit, une seule couleur d'accent (orange), rouge et vert pour les états,
+   boutons principaux blancs. Chargée après admin.css / dashboard.css : elle redéfinit leurs
+   jetons et redessine les composants, sans toucher à la structure des écrans. La salle de
+   contrôle est sombre par construction : le thème clair est neutralisé ici.
+   ========================================================================================== */
+
+/* ---------------------------------------------------------------- Jetons (console) */
+:root, :root[data-theme='light'], :root[data-theme='dark'] {
+  color-scheme: dark;
+  --a-bg: #0b0b0c; --a-panel: #141416; --a-panel2: #1a1a1d; --a-stroke: rgba(255, 255, 255, 0.09);
+  --a-text: #f4f4f5; --a-muted: #9a9aa1;
+  --a-green: #3ccc6e; --a-green2: #4fd67d; --a-green-txt: #4fd67d;
+  --a-danger: #ff4036; --a-amber: #e8893a; --a-teal: #a98bff; --a-amber-txt: #f0a35e; --a-teal-txt: #b9a8ff;
+  --a-soft: #202024; --a-warn-soft: #2a1d10; --a-danger-soft: #2a1412; --a-violet-soft: #202024;
+  --a-survol: #1a1a1d; --a-filet: rgba(255, 255, 255, 0.09); --a-sur-vert: #0b0b0c; --a-voile: rgba(0, 0, 0, 0.7);
+  --a-ombre: 0 24px 60px -30px rgba(0, 0, 0, 0.9);
+
+  /* Tableau de bord */
+  --fond: #0b0b0c; --panneau: #141416; --panneau-2: #1a1a1d; --trait: rgba(255, 255, 255, 0.09);
+  --texte: #f4f4f5; --texte-2: #b4b4ba; --muet: #8a8a91;
+  --vert: #f4f4f5; --vert-2: #d9d9de; --vert-plein: #ffffff; --sur-vert: #0b0b0c; --doux: #202024;
+  --violet: #e8893a; --danger: #ff4036; --danger-doux: #2a1412; --ambre: #e8893a; --ambre-doux: #2a1d10; --ambre-plein: #e8893a;
+  --serie-course: #f4f4f5; --serie-livraison: #e8893a;
+  --serie-actuelle: #f4f4f5; --serie-precedente: #6c6c73; --serie-objectif: #9a9aa1;
+  --hausse: #3ccc6e; --baisse: #ff4036; --milieu: #6c6c73;
+  --voile: #1a1a1d; --voile-2: #202024; --bulle: #1a1a1d; --ombre: rgba(0, 0, 0, 0.7);
+  --carte-compte: #141416; --marqueur-bord: #0b0b0c;
+  --puce-course: #f4f4f5; --puce-livraison: #e8893a;
+  --rayon: 24px;
+  --police-titre: 'Inter', -apple-system, 'Helvetica Neue', system-ui, sans-serif;
+  --police: 'Outfit', 'Inter', system-ui, sans-serif;
+  --v-orange: #e8893a; --v-rouge: #ff4036; --v-vert: #3ccc6e; --v-bleu: #3d86f5;
+}
+
+/* ---------------------------------------------------------------- Fonds et typographie */
+html, body { background: #0b0b0c; color: #f4f4f5; }
+body { font-family: 'Outfit', 'Inter', system-ui, sans-serif; }
+h1, h2, h3, .adm-mhead h2, .adm-login-card h1, .adm-card-h h3, .tb-marque strong, .ob-titre-bas { font-family: 'Inter', 'Helvetica Neue', system-ui, sans-serif; font-weight: 300; letter-spacing: -0.02em; }
+.adm-mhead h2 { font-size: 30px; }
+.adm-card-h h3 { font-size: 18px; font-weight: 400; }
+.adm-kpi-value, .adm-mini-kpi strong, .adm-flotte-mesure, .tb-tuile-val, .tb-barre-val, .ob-carte-val, .ob-val-courant, .adm-prix-valeur, .adm-clock, .tb-horloge {
+  font-family: 'Inter', 'Helvetica Neue', system-ui, sans-serif; font-weight: 300; letter-spacing: -0.02em; font-variant-numeric: tabular-nums;
+}
+.adm-kpi-value { font-size: 40px; line-height: 1; }
+.adm-kpi-label, .adm-kpi-sub, .tb-tuile-lib, .tb-tuile-det, .adm-muted, .tb-muet { color: #9a9aa1; font-weight: 400; }
+strong, b { font-weight: 500; }
+::selection { background: rgba(255, 255, 255, 0.2); }
+* { scrollbar-color: rgba(255, 255, 255, 0.15) transparent; }
+
+/* ---------------------------------------------------------------- Coque : barre latérale, navigation en pilules */
+.adm-side { background: #0e0e10; border-right: 1px solid var(--a-stroke); }
+.adm-brand strong { font-family: 'Inter', system-ui, sans-serif; font-weight: 400; letter-spacing: 0.06em; }
+.adm-sub { color: #6c6c73; }
+.adm-navi { border-radius: 999px; font-weight: 400; color: #9a9aa1; padding: 10px 14px; }
+.adm-navi:hover { background: rgba(255, 255, 255, 0.06); color: #f4f4f5; }
+.adm-navi.on { background: rgba(255, 255, 255, 0.12); color: #ffffff; }
+.adm-navi-ico svg { stroke-width: 1.5; }
+.adm-navi-badge { background: var(--v-rouge); }
+.adm-role { color: var(--v-vert); font-weight: 400; }
+.adm-role-dot { background: var(--v-vert); box-shadow: 0 0 8px var(--v-vert); }
+.adm-main { background: #0b0b0c; }
+/* Logo en volume : monochrome, comme sur les apps. */
+.adm-logo-volume, .tb-logo-volume { filter: grayscale(1) contrast(1.1) brightness(1.05); }
+
+/* ---------------------------------------------------------------- Cartes, tuiles, panneaux */
+.adm-card, .adm-role-card, .adm-conv, .adm-mapcard, .adm-drawer, .adm-modal, .adm-login-card, .adm-flotte-tuile, .adm-flotte-plan, .adm-sim-carte,
+.tb-panneau, .tb-tuile, .tb-carte-compte, .ob-carte, .tb-reserve, .tb-connexion-carte {
+  background: #141416; border: 1px solid var(--a-stroke); border-radius: 24px; box-shadow: none;
+}
+.adm-kpi, .adm-mini-kpi, .tb-tuile { border-radius: 22px; }
+.adm-kpi { background: #141416; border: 1px solid var(--a-stroke); padding: 18px 20px; }
+.adm-kpi-objet, .tb-tuile-ico, .adm-ligne-objet { background: rgba(255, 255, 255, 0.07); border: 1px solid var(--a-stroke); border-radius: 50%; color: #f4f4f5; }
+.adm-kpi-objet img, .tb-tuile-ico img, .adm-ligne-objet img { filter: saturate(0.15) contrast(1.06); }
+.adm-role-card.on, .adm-conv.on { border-color: rgba(255, 255, 255, 0.5); background: #1a1a1d; }
+.adm-drawer-h, .adm-card-h { border-bottom: 1px solid var(--a-stroke); }
+.tb-tuile-val { font-size: 34px; }
+.tb-tuile.alerte .tb-tuile-val, .tb-tuile.danger .tb-tuile-val { color: var(--v-rouge); }
+
+/* ---------------------------------------------------------------- Boutons, champs, pilules */
+.adm-btn, .tb-lien, .ob-bouton-tableau { border-radius: 999px; font-weight: 400; font-family: inherit; }
+.adm-btn.solid, .adm-btn.primary, .tb-lien.plein { background: #ffffff; color: #0b0b0c; border-color: #ffffff; }
+.adm-btn.ghost, .adm-btn.secondary { background: rgba(255, 255, 255, 0.06); border: 1px solid var(--a-stroke); color: #f4f4f5; }
+.adm-btn.danger { background: rgba(255, 64, 54, 0.12); border: 1px solid rgba(255, 64, 54, 0.6); color: #ff6b62; }
+.adm-btn.warn { background: rgba(232, 137, 58, 0.12); border: 1px solid rgba(232, 137, 58, 0.6); color: var(--v-orange); }
+.adm-input, .adm-select, .adm-login-input, .price-field input, .field input, .field textarea, .adm-search-input, .tb-enrol-champ input {
+  background: #141416; border: 1px solid var(--a-stroke); border-radius: 14px; color: #f4f4f5; font-weight: 400;
+}
+.adm-input:focus, .adm-select:focus, .adm-login-input:focus, .price-field input:focus, .field input:focus, .field textarea:focus { border-color: rgba(255, 255, 255, 0.45); }
+.adm-pill, .tb-puce, .adm-seg-b, .adm-search-cat, .tb-onglets button, .ob-segments button {
+  border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(255, 255, 255, 0.04); color: #f4f4f5; font-weight: 400;
+}
+.adm-seg-b.on, .tb-onglets button.on, .tb-onglets button[aria-selected='true'], .ob-segments button.on { background: #ffffff; color: #0b0b0c; border-color: #ffffff; }
+.adm-pill.green, .adm-pill.ok, .adm-ok { border-color: rgba(60, 204, 110, 0.55); color: var(--v-vert); background: rgba(60, 204, 110, 0.08); }
+.adm-pill.amber, .adm-pill.warn { border-color: rgba(232, 137, 58, 0.6); color: var(--v-orange); background: rgba(232, 137, 58, 0.1); }
+.adm-pill.danger, .adm-pill.red { border-color: rgba(255, 64, 54, 0.6); color: var(--v-rouge); background: rgba(255, 64, 54, 0.1); }
+.adm-toggle { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.2); }
+.adm-toggle.on { background: #ffffff; border-color: #ffffff; }
+.adm-toggle.on span { background: #0b0b0c; }
+.adm-link, .adm-link-btn { color: #f4f4f5; }
+
+/* ---------------------------------------------------------------- Tableaux et listes */
+.adm-table th { color: #6c6c73; font-weight: 400; border-bottom: 1px solid var(--a-stroke); }
+.adm-table td { border-bottom: 1px solid var(--a-stroke); }
+.adm-row-click:hover td { background: rgba(255, 255, 255, 0.04); }
+.adm-alert { background: #141416; border: 1px solid var(--a-stroke); border-radius: 20px; }
+.adm-alert.danger, .adm-alert.sos { border-color: rgba(255, 64, 54, 0.45); background: linear-gradient(180deg, rgba(255, 64, 54, 0.08), rgba(255, 64, 54, 0.02)); }
+.adm-dot { background: var(--v-rouge); }
+.adm-alarme { background: rgba(255, 64, 54, 0.1); border: 1px solid rgba(255, 64, 54, 0.5); border-radius: 999px; }
+
+/* ---------------------------------------------------------------- Graphiques : traits fins, grille pointillée */
+.adm-chart, .tb-graph, .ob-graph { --grille: rgba(255, 255, 255, 0.1); }
+.adm-chart-col span, .tb-barre-piste span, .adm-bar span { background: #ffffff; }
+.adm-chart-col.now span, .adm-chart-col.actuel span, .tb-barre-piste span.actuel { background: var(--v-orange); }
+.tb-barre-piste, .adm-bar { background: rgba(255, 255, 255, 0.07); }
+.adm-chart-x, .tb-axe, .ob-etiq-nom, .adm-legend { color: #6c6c73; font-weight: 400; }
+.tb-graph line, .ob-graph line { stroke: rgba(255, 255, 255, 0.1); stroke-dasharray: 2 4; }
+.tb-graph path, .ob-graph path { stroke-width: 1.2; }
+
+/* ---------------------------------------------------------------- Cartes géographiques */
+.adm-map, .adm-mapcard, .adm-map-ml, .tb-carte-boite, .tb-carte-ml, .adm-sim-carte { border-radius: 24px; overflow: hidden; }
+.adm-map-ml, .tb-carte-ml, .adm-sim-carte .maplibregl-map { filter: saturate(0.8) contrast(1.04); }
+.maplibregl-ctrl-group { background: rgba(22, 23, 24, 0.7) !important; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 999px !important; backdrop-filter: blur(20px); }
+.maplibregl-ctrl-group button { background: transparent !important; width: 36px; height: 36px; border-radius: 999px !important; }
+.maplibregl-ctrl-group button + button { border-top: 0 !important; }
+.maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(1); }
+.maplibregl-ctrl-attrib { background: rgba(0, 0, 0, 0.5) !important; color: #9a9aa1; border-radius: 999px; }
+
+/* ---------------------------------------------------------------- Dialogues et tiroirs */
+.adm-modal-wrap, .adm-drawer-wrap { background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(10px); }
+.adm-drawer { background: rgba(20, 20, 22, 0.92); backdrop-filter: blur(30px); border-left: 1px solid var(--a-stroke); }
+
+/* ---------------------------------------------------------------- Tableau de bord */
+.tb-entete { border-bottom: 1px solid var(--trait); }
+.tb-theme { display: none; }
+.tb-panneau-h { font-weight: 400; color: #9a9aa1; }
+.tb-ligne { border-bottom: 1px solid var(--trait); }
+.tb-ligne-ico { background: rgba(255, 255, 255, 0.07); border: 1px solid var(--trait); border-radius: 50%; }
+.tb-debit, .tb-direct { border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.22); }
+.tb-direct i, .pastille.direct { background: var(--v-rouge); box-shadow: 0 0 8px var(--v-rouge); }
+
+/* Curseurs et cases : blancs. */
+input[type='range'], input[type='checkbox'], input[type='radio'] { accent-color: #ffffff; }

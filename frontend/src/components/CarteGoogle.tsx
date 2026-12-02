@@ -3,6 +3,7 @@ import { cleZones, elementZone, type ZoneCarte } from './zonesCarte';
 import type { LatLng } from '../types';
 import type { VehiculeProche } from '../api';
 import { useTheme } from '../theme';
+import { estVerre } from '../styleApp';
 import { itineraire, type ItineraireRoute } from '../api';
 import { itineraireGoogle } from '../itineraireGoogle';
 import { nomVoitureDessus, rendu } from './Vehicules';
@@ -150,7 +151,7 @@ const cap = (a: LatLng, b: LatLng) => {
  * suivi, ne recharge plus rien : la carte est déjà là, au même endroit.
  * `occupee` : un écran l'utilise ; un second écran affiché en même temps crée la sienne.
  */
-let partagee: { carte: GMap; hote: HTMLDivElement; sombre: boolean; occupee: boolean } | null = null;
+let partagee: { carte: GMap; hote: HTMLDivElement; sombre: boolean; satellite: boolean; occupee: boolean } | null = null;
 
 /**
  * Prépare la carte dès l'accueil, hors de l'écran : quand le client ouvre la recherche, elle
@@ -167,7 +168,7 @@ export function prechaufferCarte(sombre: boolean, centre: LatLng): void {
     hote.className = 'carte-hote';
     reserve.appendChild(hote);
     document.body.appendChild(reserve);
-    partagee = { carte: new g.Map(hote, optionsCarte(g, sombre, centre, 15)), hote, sombre, occupee: false };
+    partagee = { carte: new g.Map(hote, optionsCarte(g, sombre, centre, 15)), hote, sombre, satellite: estVerre(), occupee: false };
     traficEnDirect(g, partagee.carte);
   }).catch(() => { /* pas de réseau : la carte sera créée, ou signalée indisponible, à l'ouverture */ });
 }
@@ -198,11 +199,14 @@ export function traficEnDirect(g: GoogleMaps, carte: GMap): void {
   if (g.TrafficLayer) new g.TrafficLayer().setMap(carte);
 }
 
-export function optionsCarte(g: GoogleMaps, sombre: boolean, centre: LatLng, zoom: number): Record<string, unknown> {
+export function optionsCarte(g: GoogleMaps, sombre: boolean, centre: LatLng, zoom: number, satellite = estVerre()): Record<string, unknown> {
   return {
     center: centre, zoom, disableDefaultUI: true, clickableIcons: false, gestureHandling: 'greedy', keyboardShortcuts: false,
     backgroundColor: sombre ? '#0c0d0f' : '#ffffff',
     ...(g.ColorScheme ? { colorScheme: sombre ? g.ColorScheme.DARK : g.ColorScheme.LIGHT } : {}),
+    // Style Verre : la carte en imagerie satellite, inclinée là où Google la propose en relief ;
+    // les tons sont éteints par la feuille (verre.css), les repères et tracés restent ceux d'ORION.
+    ...(satellite ? { mapTypeId: 'satellite', tilt: 45 } : {}),
   };
 }
 
@@ -234,7 +238,8 @@ export function GoogleIndisponible() {
 }
 
 export function CarteGoogle({ origin, destination, stops = [], car, vehicle = 'car', approche = false, moi, trace, peages, basCouvert = 0.46, voisins, onEchec, zones, onZone }: Props) {
-  const { resolved, accent } = useTheme();
+  const { resolved, accent, style } = useTheme();
+  const verre = style === 'verre';
   const { t, lang } = useI18n();
   const enveloppe = useRef<HTMLDivElement>(null);
   const boite = useRef<HTMLDivElement>(null);
@@ -264,7 +269,7 @@ export function CarteGoogle({ origin, destination, stops = [], car, vehicle = 'c
     void chargerGoogle().then((g) => {
       if (annule || !boite.current) return;
       api.current = g;
-      if (partagee && partagee.sombre === sombre && !partagee.occupee) {
+      if (partagee && partagee.sombre === sombre && partagee.satellite === verre && !partagee.occupee) {
         partagee.occupee = true;
         boite.current.appendChild(partagee.hote);
         carte.current = partagee.carte;
@@ -274,14 +279,14 @@ export function CarteGoogle({ origin, destination, stops = [], car, vehicle = 'c
         return;
       }
       const libre = !partagee || !partagee.occupee;
-      if (partagee && libre) { partagee.hote.remove(); partagee = null; }       // l'ancienne était dans l'autre thème
+      if (partagee && libre) { partagee.hote.remove(); partagee = null; }       // l'ancienne était dans l'autre thème ou l'autre style
       const hote = document.createElement('div');
       hote.className = 'carte-hote';
       boite.current.appendChild(hote);
-      const m = new g.Map(hote, optionsCarte(g, sombre, origin, 14));
+      const m = new g.Map(hote, optionsCarte(g, sombre, origin, 14, verre));
       traficEnDirect(g, m);
       carte.current = m;
-      if (libre) partagee = { carte: m, hote, sombre, occupee: true }; else propre.current = true;
+      if (libre) partagee = { carte: m, hote, sombre, satellite: verre, occupee: true }; else propre.current = true;
       g.event.addListenerOnce(m, 'tilesloaded', () => fermerAvisSansCle(hote));
       // Les surcouches ont besoin de la projection : elle arrive au premier « idle ».
       g.event.addListenerOnce(m, 'idle', () => { if (!annule) setPrete(true); });
@@ -305,7 +310,7 @@ export function CarteGoogle({ origin, destination, stops = [], car, vehicle = 'c
       setPrete(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resolved]);
+  }, [resolved, verre]);
 
   // 2. La carte s'arrête exactement au bord de la feuille du bas : le logo et les mentions de
   //    Google, posés tout en bas de la carte, restent entièrement visibles (ses conditions
@@ -375,11 +380,12 @@ export function CarteGoogle({ origin, destination, stops = [], car, vehicle = 'c
     const geo = (traceExterne ? trace : null) ?? route?.geometrie ?? (destination ? [origin, ...stops, destination] : []);
     const L = lignes.current;
     const sombre = resolved !== 'light';
-    L.bord ??= new g.Polyline({ map: m, clickable: false, strokeColor: sombre ? '#0c0d0f' : '#ffffff', strokeOpacity: 1, strokeWeight: 10, zIndex: 1 });
+    L.bord ??= new g.Polyline({ map: m, clickable: false, strokeColor: verre ? '#0b0b0c' : sombre ? '#0c0d0f' : '#ffffff', strokeOpacity: 1, strokeWeight: 10, zIndex: 1 });
     L.trajet ??= new g.Polyline({ map: m, clickable: false, strokeOpacity: 1, strokeWeight: 6, zIndex: 2 });
     L.approche ??= new g.Polyline({ map: m, clickable: false, strokeOpacity: 0, zIndex: 2 });
-    L.trajet.setOptions({ strokeColor: couleur('--green-bright', '#00b85c') });
-    L.approche.setOptions({ icons: [{ icon: { path: 'M 0,-1 0,1', strokeOpacity: 1, strokeColor: couleur('--green', '#00843d'), scale: 3 }, offset: '0', repeat: '13px' }] });
+    // Style Verre : le trajet est un trait blanc, l'approche un pointillé blanc (comme sur un plan de salle de contrôle).
+    L.trajet.setOptions({ strokeColor: verre ? '#ffffff' : couleur('--green-bright', '#00b85c') });
+    L.approche.setOptions({ icons: [{ icon: { path: 'M 0,-1 0,1', strokeOpacity: 1, strokeColor: verre ? '#ffffff' : couleur('--green', '#00843d'), scale: 3 }, offset: '0', repeat: '13px' }] });
     L.bord.setPath(geo); L.trajet.setPath(geo);
     L.approche.setPath(routeApproche ?? []);
     const tous = [...geo, ...(routeApproche ?? []), origin, ...(moi ? [moi] : [])];
