@@ -42,7 +42,7 @@
 
 /* ---------------------------------------------------------------- Fonds et typographie */
 html, body { background: #0b0b0c; color: #f4f4f5; }
-body { font-family: 'Outfit', 'Inter', system-ui, sans-serif; }
+body { font-family: var(--dsm-font-body); -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
 h1, h2, h3, .adm-mhead h2, .adm-login-card h1, .adm-card-h h3, .tb-marque strong, .ob-titre-bas { font-family: 'Inter', 'Helvetica Neue', system-ui, sans-serif; font-weight: 300; letter-spacing: -0.02em; }
 .adm-mhead h2 { font-size: 30px; }
 .adm-card-h h3 { font-size: 18px; font-weight: 400; }

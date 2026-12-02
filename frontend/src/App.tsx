@@ -1907,7 +1907,7 @@ function AccueilVerre({ announce, closed, deliveryOff, city, depart, centre, onL
         </>
       )}
       <CommandesCarte onItineraire={onSearch} onBouclier={() => onNav('assurance')} onPosition={onLocaliser}
-        libelles={{ itineraire: t('acc_ou'), bouclier: t('ins_toggle'), position: t('acc_position') }} />
+        libelles={{ plus: t('v_zoom_plus'), moins: t('v_zoom_moins'), nord: t('v_nord'), vue: t('v_vue3d'), itineraire: t('acc_ou'), bouclier: t('ins_toggle'), position: t('acc_position') }} />
       <div className="v-accueil-bas">
         {closed && (
           <div className="v-accueil-avis verre-carte" role="alert">
@@ -2768,7 +2768,7 @@ function TrackingScreen({ origin, destination, driver, tier, phase, mode = 'ride
       <OrionMap origin={origin.location} destination={destination.location} stops={stops.map((s) => s.location)} car={carPos} vehicle={del && !enVoiture ? 'moto' : 'car'} approche={phase === 'enroute'} trafic={trafic} />
       <TopBar onBack={onReduire} title={t('track_title')} right={messages ? <BoutonMessages nonLus={messages.nonLus} onClick={messages.ouvrir} /> : undefined} />
       <button className="sos" onClick={onSos} aria-label="SOS">SOS</button>
-      {verre && <CommandesCarte onItineraire={onAjouterArret} onBouclier={onSos} libelles={{ itineraire: t('arr_ajouter'), bouclier: 'SOS' }} />}
+      {verre && <CommandesCarte onItineraire={onAjouterArret} onBouclier={onSos} libelles={{ plus: t('v_zoom_plus'), moins: t('v_zoom_moins'), nord: t('v_nord'), vue: t('v_vue3d'), itineraire: t('arr_ajouter'), bouclier: 'SOS', position: t('acc_position') }} />}
       <div style={{ flex: 1 }} />
       {verre && (
         <div className={`v-flottant${detail ? ' v-replie' : ''}`}>

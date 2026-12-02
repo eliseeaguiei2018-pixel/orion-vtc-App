@@ -260,7 +260,7 @@ export function MiniCarte({ trace, point, incident, hauteur = 120, tuiles = true
     <div className={`v-mini-carte${images.length ? ' reelle' : ''}`} style={{ height: hauteur }} aria-hidden="true">
       {images.length > 0 && (
         <div className="v-mini-tuiles" style={{ aspectRatio: `${L} / ${H}` }}>
-          {images.map((im) => <img key={im.cle} src={im.src} alt="" loading="lazy" decoding="async" draggable={false} style={{ left: `${(im.x / L) * 100}%`, top: `${(im.y / H) * 100}%` }} />)}
+          {images.map((im) => <img key={im.cle} src={im.src} alt="" decoding="async" draggable={false} style={{ left: `${(im.x / L) * 100}%`, top: `${(im.y / H) * 100}%` }} />)}
         </div>
       )}
       <svg viewBox={`0 0 ${L} ${H}`} preserveAspectRatio="xMidYMid slice">

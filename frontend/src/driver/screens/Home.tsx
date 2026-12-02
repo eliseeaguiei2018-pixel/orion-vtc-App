@@ -115,7 +115,7 @@ export function Home({ app, unread, openNotices, onTab, onNaviguer }: ScreenProp
             </div>
           </header>
           <CommandesCarte onItineraire={onNaviguer} onBouclier={() => setConfirmSos(true)}
-            libelles={{ itineraire: tr('Naviguer'), bouclier: 'SOS', position: tr('GPS') }} />
+            libelles={{ plus: tr('Zoom avant'), moins: tr('Zoom arrière'), nord: tr('Nord'), vue: tr('Vue 3D'), itineraire: tr('Naviguer'), bouclier: 'SOS', position: tr('GPS') }} />
         </>
       )}
       <div className={verre ? 'v-pro-defile' : 'contents'}>

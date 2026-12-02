@@ -214,7 +214,7 @@ export function RideScreen({ app, ride }: { app: DriverApp; ride: ActiveRide }) 
       <div className="dv-ride-map">
         {/* Style Verre : la rangée de disques (zoom, nord, vue 3D, position) pilote la carte ; l'itinéraire bascule suivi / vue d'ensemble. */}
         {verre && <CommandesCarte onItineraire={enNavigation ? () => setSuivi((v) => !v) : undefined} onBouclier={() => setSos(true)}
-          libelles={{ itineraire: suivi ? tr('Vue d’ensemble') : tr('Navigation'), bouclier: tr('SOS') }} />}
+          libelles={{ plus: tr('Zoom avant'), moins: tr('Zoom arrière'), nord: tr('Nord'), vue: tr('Vue 3D'), itineraire: suivi ? tr('Vue d’ensemble') : tr('Navigation'), bouclier: tr('SOS'), position: tr('Recentrer') }} />}
         {/* Vraie carte de Côte d'Ivoire + navigation guidée : la carte suit le véhicule sur
             l'itinéraire réel (ponts, échangeurs, voies nouvelles), vers le client puis la destination. */}
         {enNavigation

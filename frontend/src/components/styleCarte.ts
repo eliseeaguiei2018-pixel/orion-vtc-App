@@ -82,11 +82,18 @@ const SANS_INTERET = ['gate', 'toilets', 'parking', 'shelter', 'waste_basket', '
 
 export type ModeCarte = 'dark' | 'light' | 'verre';
 
-export function styleOrion(mode: ModeCarte, cfg: VectorConfig): StyleSpecification {
+export interface OptionsStyle {
+  /** Économie de données (Style Verre) : fond vectoriel sombre aux seuils du Verre, sans satellite, relief ni bâtiments en volume. */
+  economie?: boolean;
+}
+
+export function styleOrion(mode: ModeCarte, cfg: VectorConfig, options: OptionsStyle = {}): StyleSpecification {
   // Polices livrées avec l'app : mêmes fontes, dossiers sans espaces.
   const police = (nom: string) => (cfg.policesLocales ? nom.replace(/ /g, '') : nom);
   const P = mode === 'light' ? CLAIR : mode === 'verre' ? VERRE : SOMBRE;
+  // En économie, le dessin du Verre garde ses seuils et ses traits fins, mais sur le fond vectoriel.
   const verre = mode === 'verre';
+  const satellite = verre && !options.economie;
   // Style Verre : une voirie plus fine, des traits plutôt que des rubans, posés sur le satellite.
   finesse = verre ? 0.42 : 1;
   const routes = (_n: string, filtre: ExpressionSpecification, pont: boolean) => {
@@ -134,29 +141,29 @@ export function styleOrion(mode: ModeCarte, cfg: VectorConfig): StyleSpecificati
       ...(cfg.lieuxIndex ? { index: { type: 'geojson' as const, data: { type: 'FeatureCollection' as const, features: [] }, maxzoom: 16, buffer: 48 } } : {}),
       // Relief ombré (Style Verre) : altitudes ouvertes, encodage « terrarium ». Hors ligne, les
       // tuiles manquent et le relief ne se dessine pas : la carte reste entière.
-      ...(verre ? {
+      ...(satellite ? {
         relief: { type: 'raster-dem' as const, tiles: [RELIEF_TUILES], encoding: 'terrarium' as const, tileSize: 256, maxzoom: 14 },
         satellite: { type: 'raster' as const, tiles: [SATELLITE_TUILES], tileSize: 256, maxzoom: 19, attribution: SATELLITE_ATTRIBUTION },
       } : {}),
     },
     // Style Verre : la carte se soulève avec le relief (vue en 3D quand elle est inclinée).
-    ...(verre ? { terrain: { source: 'relief', exaggeration: 1.15 } } : {}),
+    ...(satellite ? { terrain: { source: 'relief', exaggeration: 1.15 } } : {}),
     layers: [
-      { id: 'fond', type: 'background', paint: { 'background-color': P.fond } },
+      { id: 'fond', type: 'background', paint: { 'background-color': verre && !satellite ? SOMBRE.fond : P.fond } },
       // Imagerie satellite vive : un peu plus de contraste et de saturation, les ombres gardent leur profondeur.
-      ...(verre ? [{ id: 'satellite', type: 'raster' as const, source: 'satellite', paint: { 'raster-saturation': 0.12, 'raster-contrast': 0.08, 'raster-brightness-max': 0.96, 'raster-fade-duration': 200 } }] : []),
+      ...(satellite ? [{ id: 'satellite', type: 'raster' as const, source: 'satellite', paint: { 'raster-saturation': 0.12, 'raster-contrast': 0.08, 'raster-brightness-max': 0.96, 'raster-fade-duration': 200 } }] : []),
       // Remplissages vectoriels : cachés sous le satellite (Style Verre), ils reprennent le
       // dessus si l'imagerie ne répond pas (repli, voir `replierVectoriel`).
-      { id: 'residentiel', type: 'fill' as const, source: 'osm', 'source-layer': 'landuse', filter: classe('residential', 'suburb', 'neighbourhood'), layout: { visibility: verre ? 'none' as const : 'visible' as const }, paint: { 'fill-color': verre ? SOMBRE.residentiel : P.residentiel } },
-      { id: 'parcs', type: 'fill' as const, source: 'osm', 'source-layer': 'park', layout: { visibility: verre ? 'none' as const : 'visible' as const }, paint: { 'fill-color': verre ? SOMBRE.parc : P.parc } },
-      { id: 'vegetation', type: 'fill' as const, source: 'osm', 'source-layer': 'landcover', filter: classe('wood', 'grass', 'farmland', 'wetland'), layout: { visibility: verre ? 'none' as const : 'visible' as const }, paint: { 'fill-color': verre ? SOMBRE.parc : P.parc, 'fill-opacity': 0.7 } },
-      { id: 'eau', type: 'fill', source: 'osm', 'source-layer': 'water', paint: { 'fill-color': P.eau } },
+      { id: 'residentiel', type: 'fill' as const, source: 'osm', 'source-layer': 'landuse', filter: classe('residential', 'suburb', 'neighbourhood'), layout: { visibility: satellite ? 'none' as const : 'visible' as const }, paint: { 'fill-color': verre ? SOMBRE.residentiel : P.residentiel } },
+      { id: 'parcs', type: 'fill' as const, source: 'osm', 'source-layer': 'park', layout: { visibility: satellite ? 'none' as const : 'visible' as const }, paint: { 'fill-color': verre ? SOMBRE.parc : P.parc } },
+      { id: 'vegetation', type: 'fill' as const, source: 'osm', 'source-layer': 'landcover', filter: classe('wood', 'grass', 'farmland', 'wetland'), layout: { visibility: satellite ? 'none' as const : 'visible' as const }, paint: { 'fill-color': verre ? SOMBRE.parc : P.parc, 'fill-opacity': 0.7 } },
+      { id: 'eau', type: 'fill', source: 'osm', 'source-layer': 'water', paint: { 'fill-color': verre && !satellite ? SOMBRE.eau : P.eau } },
       { id: 'cours-eau', type: 'line', source: 'osm', 'source-layer': 'waterway', paint: { 'line-color': P.eau, 'line-width': largeur(1.4, 8) } },
-      ...(verre ? [{
+      ...(satellite ? [{
         id: 'relief', type: 'hillshade' as const, source: 'relief', maxzoom: 15,
         paint: { 'hillshade-exaggeration': 0.22, 'hillshade-shadow-color': '#000000', 'hillshade-highlight-color': '#ffffff', 'hillshade-accent-color': '#000000' },
       }] : []),
-      verre
+      satellite
         ? {
           // Bâtiments en volume : la ville se lit en relief quand on s'approche, comme sur une maquette.
           id: 'batiments', type: 'fill-extrusion' as const, source: 'osm', 'source-layer': 'building', minzoom: 15,

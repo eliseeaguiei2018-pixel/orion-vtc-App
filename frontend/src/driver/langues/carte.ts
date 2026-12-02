@@ -55,4 +55,8 @@ export const CARTE: Ligne[] = [
   ['Installer les voix haute qualité du téléphone', 'Install the phone’s high-quality voices', 'Instalar las voces de alta calidad del teléfono', 'Installa le voci di alta qualità del telefono', 'تثبيت أصوات الهاتف عالية الجودة', '安装手机高质量语音', 'Hochwertige Telefonstimmen installieren', 'Установить голоса высокого качества'],
 
   ['Tirer vers le haut pour ouvrir la fiche', 'Pull up to open the ride card', 'Deslice hacia arriba para abrir la ficha', 'Trascina in su per aprire la scheda', 'اسحب لأعلى لفتح البطاقة', '上拉打开行程卡片', 'Nach oben ziehen, um die Karte zu öffnen', 'Потяните вверх, чтобы открыть карточку'],
+  ['Zoom avant', 'Zoom in', 'Acercar', 'Ingrandisci', 'تكبير', '放大', 'Vergrößern', 'Приблизить'],
+  ['Zoom arrière', 'Zoom out', 'Alejar', 'Riduci', 'تصغير', '缩小', 'Verkleinern', 'Отдалить'],
+  ['Nord', 'North', 'Norte', 'Nord', 'الشمال', '北', 'Norden', 'Север'],
+  ['Vue 3D', '3D view', 'Vista 3D', 'Vista 3D', 'عرض ثلاثي الأبعاد', '3D 视图', '3D-Ansicht', '3D-вид'],
 ];

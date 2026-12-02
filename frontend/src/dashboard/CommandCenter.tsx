@@ -117,7 +117,8 @@ export function CommandCenter({ etat, carte, bas, selection, onSelection, filtre
             const famille = familleDe(v);
             // Télémétrie RÉELLE de l'appareil : rien n'est affiché tant que l'app ne l'a pas envoyée.
             const silenceMin = v.vuLe ? (maintenant.getTime() - Date.parse(v.vuLe)) / 60_000 : null;
-            const muet = silenceMin !== null && silenceMin > 2;
+            // Un véhicule à l'arrêt n'envoie sa position que de loin en loin : silence au-delà de 5 min.
+            const muet = silenceMin !== null && silenceMin > 5;
             const gps = muet ? false : v.precision != null ? v.precision <= 80 : undefined;
             const reseau = v.reseau ? !/^(slow-2g|2g)$/.test(v.reseau) : undefined;
             const segments = [

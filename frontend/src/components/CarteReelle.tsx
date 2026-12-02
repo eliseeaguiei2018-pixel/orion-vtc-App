@@ -114,6 +114,19 @@ const cap = (a: LatLng, b: LatLng) => {
   return (Math.atan2(y, x) * 180) / Math.PI;
 };
 
+/**
+ * ÉCONOMIE DE DONNÉES : la source vectorielle plafonnée au zoom 12. Une vue de quartier (zoom 15)
+ * charge alors 1 tuile au lieu de 64, agrandie par la carte : moins de détail, bien moins
+ * d'octets. Le TileJSON du serveur est lu une fois pour obtenir le modèle d'URL des tuiles.
+ */
+let modeleTuiles: Promise<string | null> | null = null;
+async function configEconome(cfg: VectorConfig): Promise<VectorConfig> {
+  if (cfg.tiles.includes('{z}')) return { ...cfg, maxzoom: Math.min(cfg.maxzoom ?? 14, 12) };
+  modeleTuiles ??= fetch(cfg.tiles).then((r) => (r.ok ? r.json() : null)).then((j: { tiles?: string[] } | null) => j?.tiles?.[0] ?? null).catch(() => null);
+  const modele = await modeleTuiles;
+  return modele ? { ...cfg, tiles: modele, maxzoom: 12 } : cfg;
+}
+
 export function CarteReelle({ origin, destination, stops = [], car, vehicle = 'car', approche = false, config, onEchec, basCouvert = 0.46, trace, ponts, suivi = false, libelleRecentrer = 'Recentrer', moi, peages, zones, onZone, trafic }: Props) {
   const { resolved, accent, style } = useTheme();
   const verre = style === 'verre';
@@ -146,12 +159,13 @@ export function CarteReelle({ origin, destination, stops = [], car, vehicle = 'c
     // si aucune tuile n'arrive, la carte stylisée prend le relais au lieu d'un écran vide.
     let tuileRecue = false;
     let delaiTuiles = 0;
-    void chargerML().then((ml) => {
+    void Promise.all([chargerML(), economie ? configEconome(config) : Promise.resolve(config)]).then(([ml, cfg]) => {
       if (annule || !boite.current) return;
       instance = new ml.Map({
         container: boite.current,
-        // Économie de données : le fond vectoriel sombre (léger, en cache) remplace le satellite.
-        style: styleOrion(resolved === 'light' ? 'light' : verre && !economie ? 'verre' : 'dark', config),
+        // Économie de données : le fond vectoriel sombre (léger, en cache) remplace le satellite,
+        // et les tuiles vectorielles s'arrêtent au zoom 12 (la carte les agrandit au-delà).
+        style: styleOrion(resolved === 'light' ? 'light' : verre ? 'verre' : 'dark', cfg, { economie }),
         center: [origin.lng, origin.lat],
         zoom: 13.6,
         // Style Verre : la carte est vue en léger relief, bâtiments en volume.

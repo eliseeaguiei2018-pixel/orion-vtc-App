@@ -439,8 +439,12 @@ body::before {
 .v-repere-alerte::after { content: ''; width: 16px; height: 14px; background: #ff4036; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 :root .carte-moi span { background: #ffffff; border-color: #0b0b0c; }
 :root .carte-moi::before { background: rgba(255, 255, 255, 0.16); }
-/* La mention du fond de carte : discrète, en bas. */
-:root .carte-reelle .maplibregl-ctrl-top-left { top: auto; bottom: calc(96px + env(safe-area-inset-bottom)); }
+/* La mention du fond de carte : repliée sur le « i » (elle se déplie au survol ou au toucher),
+   jamais ouverte d'elle-même sur les pastilles de l'écran d'accueil. */
+:root .carte-reelle .maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-inner { display: none; }
+:root .carte-reelle .maplibregl-ctrl-attrib.maplibregl-compact:hover .maplibregl-ctrl-attrib-inner, :root .carte-reelle .maplibregl-ctrl-attrib.maplibregl-compact:focus-within .maplibregl-ctrl-attrib-inner { display: block; }
+/* La mention du fond de carte : sous le bouton Retour, à gauche (jamais sous une feuille). */
+:root .carte-reelle .maplibregl-ctrl-top-left { top: calc(max(18px, env(safe-area-inset-top)) + 70px); bottom: auto; left: 12px; }
 /* Écrans plein-carte : la mention remonte sous la rangée de commandes, à gauche, pour ne pas
    passer sous les cartes de verre du bas. */
 :root .v-accueil .carte-reelle .maplibregl-ctrl-top-left, :root .v-suivi .carte-reelle .maplibregl-ctrl-top-left, :root .v-pro-accueil .carte-reelle .maplibregl-ctrl-top-left {
