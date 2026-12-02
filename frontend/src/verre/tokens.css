@@ -49,7 +49,7 @@
 
   /* Typographie */
   --dsm-font: 'Inter', 'Geist', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', system-ui, sans-serif;
-  --dsm-font-body: 'Outfit', 'Inter', system-ui, sans-serif;
+  --dsm-font-body: 'Inter', 'Geist', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', system-ui, sans-serif;
   --dsm-weight-hairline: 200;
   --dsm-weight-light: 300;
   --dsm-weight-regular: 400;

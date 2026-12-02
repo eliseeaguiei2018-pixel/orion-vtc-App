@@ -7,11 +7,13 @@ import { useTheme } from '../theme';
 import type { VectorConfig } from '../mapConfig';
 import { ajouterFeuxEtPeages, marquerPeages } from '../carteFeux';
 import { itineraire, type ItineraireRoute } from '../api';
-import { styleOrion } from './styleCarte';
+import { tonTrafic } from '../trafic';
+import { replierVectoriel, styleOrion } from './styleCarte';
 import { comblerCarte } from '../lieux';
 import { nomVoitureDessus, rendu } from './Vehicules';
 import { cleZones, elementZone, type ZoneCarte } from './zonesCarte';
 import { enregistrerCarte } from './carteCommandes';
+import { useEconomie } from '../economieDonnees';
 
 /**
  * VRAIE CARTE (MapLibre, données OpenStreetMap) : l'itinéraire suit les routes,
@@ -62,12 +64,7 @@ const couleur = (v: string, defaut: string) => {
 };
 
 /** Style Verre : trait blanc ; orange quand ça ralentit, rouge quand ça bouchonne. */
-export function tonTrafic(trafic?: string | null): 'blanc' | 'orange' | 'rouge' {
-  const t = (trafic ?? '').toLowerCase();
-  if (/jam|bouch|embout|heavy|bloqu/.test(t)) return 'rouge';
-  if (/dense|ralent|moder|charg/.test(t)) return 'orange';
-  return 'blanc';
-}
+export { tonTrafic } from '../trafic';
 const DEGRADES: Record<ReturnType<typeof tonTrafic>, [string, string]> = { blanc: ['#ffffff', '#e4e6ea'], orange: ['#ffb070', '#e8893a'], rouge: ['#ff8a4c', '#ff4036'] };
 const degradeVerre = (trafic?: string | null): ExpressionSpecification => {
   const [a, b] = DEGRADES[tonTrafic(trafic)];
@@ -128,6 +125,7 @@ export function CarteReelle({ origin, destination, stops = [], car, vehicle = 'c
   const [routeApproche, setRouteApproche] = useState<LatLng[] | null>(null);
   const derniere = useRef<{ pos: LatLng; angle: number } | null>(null);
   const echecSignale = useRef(false);
+  const economie = useEconomie();
   // Suivi du véhicule interrompu quand le chauffeur déplace la carte à la main.
   const [libre, setLibre] = useState(false);
   const suit = suivi && !libre;
@@ -152,11 +150,12 @@ export function CarteReelle({ origin, destination, stops = [], car, vehicle = 'c
       if (annule || !boite.current) return;
       instance = new ml.Map({
         container: boite.current,
-        style: styleOrion(resolved === 'light' ? 'light' : verre ? 'verre' : 'dark', config),
+        // Économie de données : le fond vectoriel sombre (léger, en cache) remplace le satellite.
+        style: styleOrion(resolved === 'light' ? 'light' : verre && !economie ? 'verre' : 'dark', config),
         center: [origin.lng, origin.lat],
         zoom: 13.6,
         // Style Verre : la carte est vue en léger relief, bâtiments en volume.
-        pitch: verre ? 36 : 0,
+        pitch: verre && !economie ? 36 : 0,
         attributionControl: false,
         fadeDuration: 120,
         dragRotate: false,
@@ -164,11 +163,26 @@ export function CarteReelle({ origin, destination, stops = [], car, vehicle = 'c
       });
       instance.addControl(new ml.AttributionControl({ compact: true, customAttribution: config.attribution }), 'top-left');
       instance.on('error', (e) => { if (!instance?.loaded() && /Failed to fetch|NetworkError|AJAXError/i.test(String((e as unknown as { error?: { message?: string } }).error?.message ?? ''))) echec(); });
-      instance.on('sourcedata', (e) => { if ((e as unknown as { tile?: unknown }).tile) tuileRecue = true; });
+      // Imagerie satellite : si aucune tuile n'arrive (ou que le serveur refuse), on replie sur
+      // le fond vectoriel sans rien perdre des tracés — jamais un écran « Carte indisponible »
+      // tant que les tuiles vectorielles, elles, répondent.
+      let satelliteOk = false;
+      let satelliteErreurs = 0;
+      let replie = false;
+      const replier = () => { if (replie || !instance || annule) return; replie = true; replierVectoriel(instance); };
+      instance.on('sourcedata', (e) => {
+        const ev = e as unknown as { tile?: unknown; sourceId?: string };
+        if (ev.tile) { tuileRecue = true; if (ev.sourceId === 'satellite') satelliteOk = true; }
+      });
+      instance.on('error', (e) => {
+        const ev = e as unknown as { sourceId?: string; source?: { id?: string }; tile?: unknown };
+        if (verre && !economie && (ev.sourceId === 'satellite' || ev.source?.id === 'satellite') && !satelliteOk && ++satelliteErreurs >= 3) replier();
+      });
       instance.on('load', () => {
         ouverte = true;
         window.clearTimeout(delai);
         delaiTuiles = window.setTimeout(() => { if (!tuileRecue && !annule) echec(); }, 15_000);
+        if (verre && !economie) window.setTimeout(() => { if (!satelliteOk && tuileRecue) replier(); }, 9_000);
         // Mention OpenStreetMap repliée sur le bouton « i » : elle ne masque pas la carte.
         boite.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
         const m = instance!;
@@ -210,7 +224,7 @@ export function CarteReelle({ origin, destination, stops = [], car, vehicle = 'c
       setPrete(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resolved, verre]);
+  }, [resolved, verre, economie]);
 
   // 2. Couleur de l'itinéraire = couleur choisie par le client (Style Verre : blanc, orange ou rouge selon le trafic).
   useEffect(() => {

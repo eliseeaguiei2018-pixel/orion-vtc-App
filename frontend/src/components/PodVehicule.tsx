@@ -21,7 +21,7 @@ type Point = { lat: number; lng: number };
 
 export function PodVehicule({
   titre, sousTitre, hash, date, badge, vehicule = 'berline', zones, etat, gps, reseau, reseauLibelle = 'LTE', gpsLibelle = 'GPS', sansSignal = 'Aucun signal',
-  carte, ligneTemps, onOuvrir, enfants, toujours = false, compact = false, classe = '',
+  carte, ligneTemps, onOuvrir, enfants, toujours = false, compact = false, classe = '', batterie,
 }: {
   titre: string; sousTitre?: ReactNode;
   /** Identifiant à copier (immatriculation, numéro de course) : affiché tronqué, avec « copier ». */
@@ -33,10 +33,12 @@ export function PodVehicule({
   vehicule?: 'berline' | 'scooter' | 'moto' | 'suv'; zones?: ZonesVehicule; etat?: EtatPod;
   /** Liaisons : `true` reliée, `false` perdue, `undefined` inconnue (non affichée). */
   gps?: boolean; reseau?: boolean; reseauLibelle?: string; gpsLibelle?: string; sansSignal?: string;
+  /** Batterie du téléphone du chauffeur (%), quand l'app l'a transmise. */
+  batterie?: number | null;
   /** Mini-carte : tracé, point, incident, titre (« Position du véhicule ») et adresse. */
-  carte?: { trace?: Point[] | null; point?: Point | null; incident?: 'panne' | 'accident' | null; titre?: ReactNode; adresse?: ReactNode };
+  carte?: { trace?: Point[] | null; point?: Point | null; incident?: 'panne' | 'accident' | null; titre?: ReactNode; adresse?: ReactNode; /** Fond satellite réel (sinon trame neutre). */ tuiles?: boolean };
   /** Ligne du temps du service (06h → 23h) et position du moment (0 à 1). */
-  ligneTemps?: { debut?: string; fin?: string; position: number };
+  ligneTemps?: { debut?: string; fin?: string; position: number; segments?: Array<{ debut: number; fin: number; ton?: 'service' | 'course' | 'livraison' }> };
   onOuvrir?: () => void; enfants?: ReactNode;
   /** Afficher aussi hors du Style Verre (console). */
   toujours?: boolean; compact?: boolean; classe?: string;
@@ -80,17 +82,18 @@ export function PodVehicule({
         </div>
         <div className="v-pod-etats">
           {etat && <span className={`v-etat ${etat.ton === 'neutre' ? '' : etat.ton}`}>{etat.libelle}</span>}
-          {(gps !== undefined || reseau !== undefined) && (
+          {(gps !== undefined || reseau !== undefined || batterie != null) && (
             <div className="v-liaisons">
               {gps !== undefined && <span className={`v-liaison ${gps ? 'ok' : 'off'}`}><IconSignal size={16} strokeWidth={1.5} /> {gps ? gpsLibelle : sansSignal}</span>}
               {reseau !== undefined && gps !== false && <span className={`v-liaison ${reseau ? 'ok' : 'off'}`}><IconWifi size={16} strokeWidth={1.5} /> {reseauLibelle}</span>}
+              {batterie != null && <span className={`v-liaison ${batterie > 20 ? 'ok' : 'off'}`}><IconBatterie niveau={batterie} /> {Math.round(batterie)} %</span>}
             </div>
           )}
         </div>
       </div>
       {carte && (
         <div className="v-pod-carte">
-          <MiniCarte trace={carte.trace} point={carte.point} incident={carte.incident} />
+          <MiniCarte trace={carte.trace} point={carte.point} incident={carte.incident} tuiles={carte.tuiles} />
           {(carte.titre || carte.adresse) && (
             <div className="v-pod-adresse">
               {carte.titre && <strong>{carte.titre}</strong>}
@@ -99,7 +102,7 @@ export function PodVehicule({
           )}
         </div>
       )}
-      {ligneTemps && <LigneTemps debut={ligneTemps.debut} fin={ligneTemps.fin} position={ligneTemps.position} icone={<IconVehiculeMini moto={vehicule === 'scooter' || vehicule === 'moto'} />} />}
+      {ligneTemps && <LigneTemps debut={ligneTemps.debut} fin={ligneTemps.fin} position={ligneTemps.position} segments={ligneTemps.segments} icone={<IconVehiculeMini moto={vehicule === 'scooter' || vehicule === 'moto'} />} />}
       {enfants}
     </section>
   );
@@ -109,4 +112,15 @@ function IconVehiculeMini({ moto }: { moto: boolean }) {
   return moto
     ? <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="6" cy="17" r="2.5" /><circle cx="18" cy="17" r="2.5" /><path d="M8.5 17h6.5l-2-6H8M14 5h3l1.5 6.5" /></svg>
     : <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M5 16V12l2-5h10l2 5v4M3 16h18M7 19v-3M17 19v-3" /></svg>;
+}
+
+/** Batterie au trait : le niveau remplit la pile. */
+function IconBatterie({ niveau }: { niveau: number }) {
+  const w = Math.max(1, Math.min(12, Math.round((niveau / 100) * 12)));
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+      <rect x="3" y="7" width="16" height="10" rx="2.5" /><path d="M21 10.5v3" />
+      <rect x="5.5" y="9.5" width={w} height="5" rx="1" fill="currentColor" stroke="none" />
+    </svg>
+  );
 }

@@ -8,6 +8,7 @@
  *    sombre purs (aucune teinte dans les fonds) ; les sept autres teintent légèrement l'app.
  */
 import { ACCENTS, useTheme, type Accent, type ThemeMode } from '../theme';
+import { definirEconomie, reglageEconomie, useEconomie } from '../economieDonnees';
 import { STYLES, type StyleApp } from '../styleApp';
 import { IconCheck } from '../icons';
 
@@ -102,4 +103,11 @@ export function ChoixCouleur({ libelle, titre }: { libelle: (a: Accent) => strin
       ))}
     </div>
   );
+}
+
+/** « Économie de données » : carte légère (fond vectoriel) au lieu du satellite et du relief. */
+export function EconomieDonnees({ titre, detail }: { titre: string; detail: string }) {
+  const actif = useEconomie();
+  // Interrupteur explicite : le choix de l'utilisateur l'emporte sur la détection du réseau.
+  return <Interrupteur titre={titre} detail={reglageEconomie() === null && actif ? `${detail} ✓` : detail} actif={actif} onChange={(v) => definirEconomie(v)} />;
 }

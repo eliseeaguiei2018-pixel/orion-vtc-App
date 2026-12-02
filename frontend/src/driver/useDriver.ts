@@ -1,3 +1,4 @@
+import { lireTelemetrie } from './telemetrie';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AppConfig, MotifFinSos, SosSuivi } from '../api';
 import { ApiError, createBackend, type DriverBackend } from './backend';
@@ -317,7 +318,7 @@ export function useDriver() {
     if (enService && backend.live && session && Date.now() - (dernierPoint.current.envoyeA) > 3000) {
       dernierPoint.current.envoyeA = Date.now();
       dernierPoint.current.envoye = ici;
-      void backend.sendLocation(ici).catch(() => undefined);
+      void backend.sendLocation(ici, lireTelemetrie(p.precision)).catch(() => undefined);
     }
   }, [backend, session]);
   useEffect(() => {
@@ -392,7 +393,7 @@ export function useDriver() {
     const send = () => {
       if (backend.live && !dernierPoint.current) return;
       if (dernierPoint.current) { dernierPoint.current.envoyeA = Date.now(); dernierPoint.current.envoye = posRef.current; }
-      void backend.sendLocation(posRef.current).catch(() => undefined);
+      void backend.sendLocation(posRef.current, lireTelemetrie(dernierPoint.current?.precision)).catch(() => undefined);
     };
     send();
     const id = window.setInterval(send, 8000);

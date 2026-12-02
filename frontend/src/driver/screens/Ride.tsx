@@ -10,6 +10,8 @@ import { lienTel, numeroLisible } from '../../telephone';
 import { aTraduire, localeCourante, tr } from '../i18n';
 import { AvisNouvelArret, BoutonEspeces, BoutonsCourse, EcranAppel, FenetreChat, PanneauArrets, useCourseLive } from '../../CourseLiveUI';
 import { isLiveBackend } from '../../api';
+import { useStyleSur } from '../../theme';
+import { CommandesCarte } from '../../components/CommandesCarte';
 import { PodVehicule } from '../../components/PodVehicule';
 import { connexionCourse, type SonServeur } from '../../courseLive';
 import { definirVoixDeBord, deverrouillerAudio, direAccueil, parler } from '../../voix';
@@ -114,6 +116,7 @@ export function RideScreen({ app, ride }: { app: DriverApp; ride: ActiveRide }) 
     nomAutre: ride.client.name ?? tr('Passager'),
   });
   const [sos, setSos] = useState(false);
+  const verre = useStyleSur() === 'verre';
   const [cancel, setCancel] = useState(false);
   const [suivi, setSuivi] = useState(true);
   // MODE NAVIGATION (comme les autres apps VTC) : en conduite, la carte occupe l'écran et la
@@ -207,8 +210,11 @@ export function RideScreen({ app, ride }: { app: DriverApp; ride: ActiveRide }) 
     : null;
 
   return (
-    <div className={`dv-ride${reduite ? ' navigation' : ''}`}>
+    <div className={`dv-ride${reduite ? ' navigation' : ''}${verre ? ' v-pro-course' : ''}`}>
       <div className="dv-ride-map">
+        {/* Style Verre : la rangée de disques (zoom, nord, vue 3D, position) pilote la carte ; l'itinéraire bascule suivi / vue d'ensemble. */}
+        {verre && <CommandesCarte onItineraire={enNavigation ? () => setSuivi((v) => !v) : undefined} onBouclier={() => setSos(true)}
+          libelles={{ itineraire: suivi ? tr('Vue d’ensemble') : tr('Navigation'), bouclier: tr('SOS') }} />}
         {/* Vraie carte de Côte d'Ivoire + navigation guidée : la carte suit le véhicule sur
             l'itinéraire réel (ponts, échangeurs, voies nouvelles), vers le client puis la destination. */}
         {enNavigation

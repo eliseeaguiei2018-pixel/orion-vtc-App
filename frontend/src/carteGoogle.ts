@@ -133,6 +133,8 @@ export interface GMap {
   getBounds(): { getNorthEast(): GLatLng; getSouthWest(): GLatLng } | undefined;
   /** Orientation et inclinaison (cartes vectorielles et satellite) : absentes sur une vieille version de l'API. */
   setHeading?(h: number): void; setTilt?(t: number): void; getTilt?(): number | undefined;
+  /** Fond : satellite ou plan (`roadmap`). */
+  setMapTypeId?(id: string): void; getMapTypeId?(): string | undefined;
 }
 export interface GPolyline { setPath(p: Array<{ lat: number; lng: number }>): void; setMap(m: GMap | null): void; setOptions(o: Record<string, unknown>): void }
 export interface GOverlayView {

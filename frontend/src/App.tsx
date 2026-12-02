@@ -13,7 +13,7 @@ import { LockScreen } from './components/Verrou';
 import { heureLocale, libelleQuand, programmerCourse } from './programmees';
 import { PodVehicule } from './components/PodVehicule';
 import { CommandesCarte } from './components/CommandesCarte';
-import { CarteCamera } from './components/Reconstitution';
+import { PointRencontre } from './components/PointRencontre';
 import { FloatingKpiCard } from './components/verre/GlassCard';
 import { NavBas, ONGLETS, type Onglet } from './components/NavBas';
 import { ServicesScreen } from './components/ServicesScreen';
@@ -2773,9 +2773,11 @@ function TrackingScreen({ origin, destination, driver, tier, phase, mode = 'ride
       {verre && (
         <div className={`v-flottant${detail ? ' v-replie' : ''}`}>
           <div className="v-flottant-ligne">
-            {/* Caméra de bord : la scène 3D du véhicule, comme la « Live Webcam » de la console de référence. */}
-            <CarteCamera titre={t('cam_titre')} sousTitre={phase === 'inprogress' ? destination.name : origin.name} type="rien"
-              vehicule={del && !enVoiture ? 'scooter' : 'berline'} legende={`${driver.name.split(' ')[0]} · ${heureCourse}`} hauteur={120} />
+            {/* Point de rencontre (photo de la rue, Street View) pendant l'approche, carte du trajet ensuite : des images réelles servies par le serveur. */}
+            <PointRencontre rideId={rideId} phase={phase === 'completed' ? 'completed' : phase} jeton={jetonClient}
+              titre={phase === 'inprogress' || phase === 'completed' ? t('v_trajet') : t('track_meeting')} sousTitre={phase === 'inprogress' ? destination.name : origin.name}
+              point={phase === 'inprogress' ? destination.location : origin.location} trace={phase === 'inprogress' ? [origin.location, destination.location] : null}
+              legende={`${driver.name.split(' ')[0]} · ${heureCourse}`} hauteur={120} />
             {/* Carte KPI flottante : l'arrivée en minutes, le tarif en dessous. */}
             <FloatingKpiCard libelle={phase === 'inprogress' ? t('v_arrivee_estimee') : phase === 'arrived' ? t('pod_sur_place') : t('v_arrivee_chauffeur')}
               sousLibelle={montant !== null ? formatXOF(montant) : driver.car || tier.cars[0] || 'ORION'}

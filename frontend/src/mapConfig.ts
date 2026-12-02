@@ -77,3 +77,16 @@ function absolu(adresse: string): string {
   if (!adresse.startsWith('./')) return adresse;
   return new URL('./', window.location.href).href + adresse.slice(2);
 }
+
+/**
+ * IMAGERIE SATELLITE du Style Verre. Par défaut « World Imagery » d'Esri, dont l'usage en
+ * production exige un compte ArcGIS (clé) : on la remplace sans reconstruire l'app par
+ * `VITE_SATELLITE_TILES_URL` (modèle {z}/{x}/{y}) et `VITE_SATELLITE_ATTRIBUTION`.
+ */
+export interface SatelliteConfig { tuiles: string; attribution: string }
+export function satelliteConfig(): SatelliteConfig {
+  return {
+    tuiles: env.VITE_SATELLITE_TILES_URL || 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    attribution: env.VITE_SATELLITE_ATTRIBUTION || 'Imagerie © Esri, Maxar, Earthstar Geographics',
+  };
+}

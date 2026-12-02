@@ -3142,10 +3142,12 @@ const TEXTES: Record<string, Huit> = {
   pod_sur_place: ["Sur place", "Arrived", "En el lugar", "Sul posto", "Vor Ort", "في المكان", "已到达", "На месте"],
   pod_en_course: ["En course", "In progress", "En curso", "In corso", "In Fahrt", "في الرحلة", "行程中", "В поездке"],
   pod_terminee: ["Terminée", "Completed", "Terminada", "Terminata", "Beendet", "منتهية", "已完成", "Завершена"],
-  cam_titre: ["Caméra de bord", "Dashcam", "Cámara de a bordo", "Dashcam", "Dashcam", "كاميرا القيادة", "行车记录仪", "Видеорегистратор"],
   v_details: ["Détails de la course", "Ride details", "Detalles del viaje", "Dettagli della corsa", "Fahrtdetails", "تفاصيل الرحلة", "行程详情", "Детали поездки"],
   v_reduire: ["Réduire", "Collapse", "Reducir", "Riduci", "Einklappen", "تصغير", "收起", "Свернуть"],
   v_arrivee_chauffeur: ["Arrivée du chauffeur", "Driver arrival", "Llegada del conductor", "Arrivo dell’autista", "Ankunft des Fahrers", "وصول السائق", "司机到达", "Прибытие водителя"],
+  v_trajet: ["Trajet", "Route", "Trayecto", "Tragitto", "Fahrtweg", "المسار", "路线", "Маршрут"],
+  eco_titre: ["Économie de données", "Data saver", "Ahorro de datos", "Risparmio dati", "Datensparmodus", "توفير البيانات", "省流量", "Экономия трафика"],
+  eco_detail: ["Carte légère sans image satellite ni relief : moins de mégaoctets consommés. Automatique en 2G/3G.", "Light map without satellite imagery or terrain: fewer megabytes used. Automatic on 2G/3G.", "Mapa ligero sin imagen satelital ni relieve: menos megabytes. Automático en 2G/3G.", "Mappa leggera senza immagini satellitari né rilievo: meno megabyte. Automatico in 2G/3G.", "Leichte Karte ohne Satellitenbild und Relief: weniger Megabyte. Automatisch bei 2G/3G.", "خريطة خفيفة بدون صور الأقمار الصناعية أو التضاريس: استهلاك أقل للبيانات. تلقائي على 2G/3G.", "轻量地图，无卫星影像和地形：更省流量。2G/3G 下自动启用。", "Лёгкая карта без спутниковых снимков и рельефа: меньше мегабайт. Автоматически в 2G/3G."],
   v_arrivee_estimee: ["Arrivée estimée", "Estimated arrival", "Llegada estimada", "Arrivo stimato", "Voraussichtliche Ankunft", "الوصول المتوقع", "预计到达", "Расчётное прибытие"],
   /* ------------------------------ Apparence 2.8 : dessin de l'app ------------------------------ */
   style_choix_titre: ["Dessin de l’application", "App design", "Diseño de la aplicación", "Disegno dell’app", "Design der App", "تصميم التطبيق", "应用设计", "Дизайн приложения"],

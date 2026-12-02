@@ -31,8 +31,8 @@
   --ease-out: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-ressort: cubic-bezier(0.34, 1.3, 0.64, 1);
   --press: scale(0.97);
-  --font-body: 'Outfit', 'Inter', system-ui, sans-serif;
-  --font-display: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', system-ui, sans-serif;
+  --font-body: var(--dsm-font-body);
+  --font-display: var(--dsm-font);
 
   --rappel: var(--dsm-bg-canvas);
   --bg: var(--dsm-bg-canvas); --bg-0: var(--dsm-bg-canvas); --bg-1: var(--dsm-bg-canvas); --bg-2: var(--dsm-bg-surface); --plein: var(--dsm-bg-surface);
@@ -75,7 +75,9 @@
 }
 
 /* ---------------------------------------------------------------- Fonds et typographie */
-html, body { background: var(--bg-0); color: var(--text); }
+html, body { background: var(--bg-0); color: var(--text); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; font-optical-sizing: auto; }
+/* Les chiffres s'alignent en colonnes (prix, minutes, compteurs). */
+body { font-variant-numeric: tabular-nums; }
 ::selection { background: rgba(255, 255, 255, 0.2); }
 :root .hub, .page, :root .hub .hub-hero, :root .hub .page-body, :root .screen { background: var(--bg-0); }
 body, .btn, .chip, input, button, select, textarea { font-family: var(--font-body); }
@@ -85,6 +87,8 @@ h1, h2, h3, .h-hero, .h-title, .volet-titre, .hub-mot, .price, .dv-price, .dv-st
 .volet-titre { font: 300 36px/1.08 var(--font-display); letter-spacing: -0.03em; }
 .h-hero { font-weight: 300; letter-spacing: -0.03em; }
 .h-title { font-weight: 300; letter-spacing: -0.02em; }
+:root .dv-hero h1, :root .dv-page-titre, :root .dv-titre { font: 300 30px/1.1 var(--font-display); letter-spacing: -0.03em; color: var(--text); }
+:root .dv-ride-resume-titre, :root .dv-stat-value { font-family: var(--font-display); font-weight: 300; letter-spacing: -0.02em; }
 .hub-mot { font: 300 40px/1 var(--font-display); letter-spacing: -0.045em; color: var(--text); }
 .eyebrow, .services .eyebrow, .set-titre { font: 400 13px/1.3 var(--font-body); color: var(--text-dim); letter-spacing: 0; text-transform: none; }
 strong, b { font-weight: 500; }
@@ -296,10 +300,10 @@ strong, b { font-weight: 500; }
 /* ---------------------------------------------------------------- Carte : boutons ronds, repères, tracés */
 :root .carte-gps { width: 46px; height: 46px; border-radius: 50%; }
 /* Rangée de commandes de carte : disques de verre alignés (zoom, itinéraire, boussole, position). */
-.v-carte-commandes { position: absolute; z-index: 24; inset-inline: 14px; top: calc(max(18px, env(safe-area-inset-top)) + 62px); display: flex; gap: 8px; pointer-events: none; }
+.v-carte-commandes { position: absolute; z-index: 24; inset-inline: 12px; top: calc(max(18px, env(safe-area-inset-top)) + 70px); display: flex; justify-content: space-between; gap: 6px; pointer-events: none; }
 .v-carte-commandes button {
-  pointer-events: auto; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--bulle-bord); background: var(--bulle-fond); color: var(--text);
-  display: grid; place-items: center; cursor: pointer; -webkit-backdrop-filter: blur(30px); backdrop-filter: blur(30px); box-shadow: var(--verre-reflet);
+  pointer-events: auto; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--dsm-border-highlight); background: var(--dsm-glass-pill); color: var(--text);
+  display: grid; place-items: center; cursor: pointer; -webkit-backdrop-filter: var(--dsm-glass-pill-blur); backdrop-filter: var(--dsm-glass-pill-blur); box-shadow: var(--verre-reflet);
   transition: transform 0.4s var(--ease-ressort), background-color 0.2s;
 }
 .v-carte-commandes button svg { width: 20px; height: 20px; stroke-width: 1.5; }
@@ -447,9 +451,6 @@ body::before {
 }
 /* La pilule « via … » descend sous les commandes et laisse la place au bouton SOS à droite. */
 :root .v-suivi .carte-ponts { top: calc(max(18px, env(safe-area-inset-top)) + 128px); max-width: 58%; background: var(--dsm-glass-pill); border: 1px solid var(--dsm-border-subtle); -webkit-backdrop-filter: var(--dsm-glass-pill-blur); backdrop-filter: var(--dsm-glass-pill-blur); }
-/* Commandes rondes : une rangée sous la barre du haut, de bord à bord. */
-.v-carte-commandes { top: calc(max(18px, env(safe-area-inset-top)) + 70px); inset-inline: 12px; justify-content: space-between; gap: 6px; }
-.v-carte-commandes button { width: 44px; height: 44px; background: var(--dsm-glass-pill); border-color: var(--dsm-border-highlight); -webkit-backdrop-filter: var(--dsm-glass-pill-blur); backdrop-filter: var(--dsm-glass-pill-blur); }
 .v-carte-commandes button:disabled { opacity: 0.45; }
 @media (max-width: 360px) { .v-carte-commandes button { width: 40px; height: 40px; } }
 
@@ -554,5 +555,23 @@ body::before {
   -webkit-backdrop-filter: var(--verre-flou); backdrop-filter: var(--verre-flou); background: var(--verre);
 }
 .v-cloche-pro { width: 44px; padding: 0; justify-content: center; }
+
+/* ---------------------------------------------------------------- ORION Pro : course en verre v2 */
+:root .v-pro-course .dv-ride-map { border-radius: 0; border: 0; }
+:root .v-pro-course .dv-ride-sheet { background: linear-gradient(180deg, var(--dsm-glass-olive), rgba(18, 22, 20, 0.86)); border-top: 1px solid var(--dsm-border-highlight); }
+:root .v-pro-course .dv-ride-sheet.reduite { padding-top: 10px; }
+:root .v-pro-course .dv-ride-resume-titre { font-size: 26px; }
+/* Sous le bandeau de guidage (tournez à droite…) : commandes, puis SOS et mention à droite / à gauche. */
+:root .v-pro-course .v-carte-commandes { top: calc(max(18px, env(safe-area-inset-top)) + 168px); }
+:root .v-pro-course .dv-map-chip { top: calc(max(18px, env(safe-area-inset-top)) + 226px); }
+:root .v-pro-course .dv-map-chip.bas { top: auto; }
+:root .v-pro-course .carte-reelle .maplibregl-ctrl-top-left { top: calc(max(18px, env(safe-area-inset-top)) + 226px); bottom: auto; left: 12px; }
+:root .v-pro-course .sos { top: calc(max(18px, env(safe-area-inset-top)) + 224px); bottom: auto; }
+
+/* ---------------------------------------------------------------- Point de rencontre : photo réelle ou satellite du secteur */
+.v-rencontre-image { position: relative; border-radius: 16px; overflow: hidden; background: #0e0f11; }
+.v-rencontre-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.v-rencontre-image .v-mini-carte { height: 100%; }
+.v-rencontre-image .v-camera-legende { position: absolute; left: 10px; bottom: 10px; }
 /* Le chauffeur est le véhicule : un seul repère sur sa carte (pas de disque de départ en plus). */
 .v-pro-accueil .carte-depart { display: none; }

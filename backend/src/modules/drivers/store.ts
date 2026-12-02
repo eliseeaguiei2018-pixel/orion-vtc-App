@@ -4,6 +4,18 @@ import type { Repository } from '../../core/db/repository.js';
 export type Availability = 'offline' | 'online' | 'on_trip' | 'paused';
 export type KycStatus = 'draft' | 'docs_submitted' | 'manual_review' | 'approved' | 'active' | 'suspended';
 
+/** Télémétrie de l'appareil du chauffeur, jointe à chaque position envoyée par ORION Pro. */
+export interface TelemetrieAppareil {
+  /** Précision GPS en mètres. */
+  precision?: number;
+  /** Réseau mobile tel que le téléphone le décrit (« 4g », « 3g », « wifi »…). */
+  reseau?: string;
+  /** Batterie du téléphone en %. */
+  batterie?: number;
+  /** Horodatage (ms). */
+  at: number;
+}
+
 export interface Driver {
   id: string;
   name: string;
@@ -83,6 +95,8 @@ export interface Driver {
   minutesService?: Record<string, number>;
   /** Début de la période en service en cours (ms), absent hors service. */
   enServiceDepuis?: number;
+  /** Télémétrie de l'appareil, envoyée avec chaque position (précision GPS, réseau, batterie du téléphone). */
+  telemetrie?: TelemetrieAppareil;
   /** Offres par mois (`AAAA-MM`) : reçues, acceptées, refusées, expirées. */
   offresParMois?: Record<string, { recues: number; acceptees: number; refusees: number; expirees: number }>;
   /** Annulations du chauffeur par mois (`AAAA-MM`), hors motif de sécurité. */
@@ -270,6 +284,18 @@ export class DriverStore {
 
   get(id: string): Driver | undefined {
     return this.drivers.get(id);
+  }
+
+  /** Télémétrie de l'appareil (jointe à une position) : mémoire seulement, pas de persistance. */
+  setTelemetrie(id: string, t: Omit<TelemetrieAppareil, 'at'>): void {
+    const d = this.drivers.get(id);
+    if (!d) return;
+    d.telemetrie = { ...d.telemetrie, ...t, at: Date.now() };
+  }
+
+  /** Dernier signe de vie (ms) : dernière position ou mise en ligne reçue. */
+  dernierSignal(id: string): number | undefined {
+    return this.vuLe.get(id);
   }
 
   /** Tous les chauffeurs (supervision admin / flotte). */

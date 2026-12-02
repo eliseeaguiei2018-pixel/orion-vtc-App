@@ -11,7 +11,7 @@ import { Drapeau } from './Drapeau';
 import { Objet, PastilleIos, type TeinteIos } from './Vehicules';
 import { lieuEnregistre, lieuxRecents } from '../lieux';
 import type { Place } from '../types';
-import { ChoixCouleur, ChoixStyle, ChoixTheme, MelerCouleurs } from './Apparence';
+import { ChoixCouleur, ChoixStyle, ChoixTheme, EconomieDonnees, MelerCouleurs } from './Apparence';
 import { useTheme } from '../theme';
 import { COUNTRIES, formatXOF } from '../data';
 import {
@@ -427,6 +427,7 @@ export function PreferencesScreen({ profil, onBack, onLogout, onDelete, verrouCo
         <ChoixCouleur titre={t('set_accent')} libelle={(a) => t(`accent_${a}`)} />
         <p className="faint" style={{ fontSize: 11, margin: '-6px 2px 10px' }}>{t('accent_hint')}</p>
         <MelerCouleurs titre={t('meler_titre')} detail={t('meler_detail')} />
+        <EconomieDonnees titre={t('eco_titre')} detail={t('eco_detail')} />
         {/* Empreinte ou visage : s'active ici, dans les paramètres (et dans Sécurité). */}
         <span className="faint" style={{ display: 'block', fontSize: 12, marginBottom: 8 }}><IconLock size={12} /> {t('lock_hint')}</span>
         <BlocBiometrie />

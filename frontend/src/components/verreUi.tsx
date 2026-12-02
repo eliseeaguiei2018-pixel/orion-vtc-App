@@ -4,6 +4,7 @@
  * paliers de volume, carte d'alerte teintée, pilule cerclée. Le dessin suit la console de
  * référence : traits de 1,2 px, blanc sur noir, l'orange pour ce qui demande l'attention.
  */
+import { satelliteConfig } from '../mapConfig';
 import type { ReactNode } from 'react';
 import './verre-composants.css';
 
@@ -204,52 +205,105 @@ export function CarteAlerte({ titre, sousTitre, icone, ton = 'rouge', lignes, on
 /* ------------------------------------------------------------------ Mini-carte de pod */
 
 /** Un plan de rues stylisé (grille inclinée), un tracé blanc, une épingle ; l'incident en tuile colorée. */
-export function MiniCarte({ trace, point, incident, hauteur = 120 }: {
+/** Projection Web Mercator en pixels « monde » au zoom z (tuiles de 256 px). */
+function mercator(p: { lat: number; lng: number }, z: number): { x: number; y: number } {
+  const n = 256 * 2 ** z;
+  const lat = Math.max(-85, Math.min(85, p.lat)) * Math.PI / 180;
+  return { x: ((p.lng + 180) / 360) * n, y: ((1 - Math.log(Math.tan(lat) + 1 / Math.cos(lat)) / Math.PI) / 2) * n };
+}
+
+/**
+ * Mini-carte d'un pod : la VRAIE imagerie satellite autour du véhicule (tuiles du même fond que
+ * la grande carte), le tracé en blanc et le repère. Sans tuiles (économie de données, pas de
+ * réseau), une trame de rues neutre tient lieu de fond — jamais une fausse carte nommée.
+ */
+export function MiniCarte({ trace, point, incident, hauteur = 120, tuiles = true }: {
   trace?: Array<{ lat: number; lng: number }> | null; point?: { lat: number; lng: number } | null; incident?: 'panne' | 'accident' | null; hauteur?: number;
+  /** Fond satellite réel (sinon trame neutre). */
+  tuiles?: boolean;
 }) {
   const L = 300, H = 150;
   const pts = (trace && trace.length > 1 ? trace : point ? [point] : []);
   let d = '';
   let pin: { x: number; y: number } | null = null;
+  const images: Array<{ cle: string; src: string; x: number; y: number }> = [];
   if (pts.length) {
     const lats = pts.map((p) => p.lat), lngs = pts.map((p) => p.lng);
     const minLat = Math.min(...lats), maxLat = Math.max(...lats), minLng = Math.min(...lngs), maxLng = Math.max(...lngs);
-    const dl = Math.max(maxLat - minLat, 1e-4), dg = Math.max(maxLng - minLng, 1e-4);
-    const px = (p: { lat: number; lng: number }) => ({ x: 40 + ((p.lng - minLng) / dg) * (L - 80), y: 30 + (1 - (p.lat - minLat) / dl) * (H - 60) });
+    const centre = point ?? { lat: (minLat + maxLat) / 2, lng: (minLng + maxLng) / 2 };
+    // Zoom : le tracé tient dans le cadre (marge 20 %), un point seul se voit au zoom 15.
+    let z = 15;
+    if (pts.length > 1) {
+      for (z = 15; z > 10; z -= 1) {
+        const a = mercator({ lat: maxLat, lng: minLng }, z), b = mercator({ lat: minLat, lng: maxLng }, z);
+        if (b.x - a.x <= L * 0.8 && b.y - a.y <= H * 0.8) break;
+      }
+    }
+    const c = mercator(centre, z);
+    const px = (p: { lat: number; lng: number }) => { const m = mercator(p, z); return { x: m.x - c.x + L / 2, y: m.y - c.y + H / 2 }; };
     const xy = pts.map(px);
-    d = xy.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+    d = pts.length > 1 ? xy.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ') : '';
     pin = point ? px(point) : xy[xy.length - 1]!;
+    if (tuiles) {
+      const x0 = c.x - L / 2, y0 = c.y - H / 2;
+      const n = 2 ** z;
+      for (let tx = Math.floor(x0 / 256); tx <= Math.floor((x0 + L) / 256); tx += 1) {
+        for (let ty = Math.floor(y0 / 256); ty <= Math.floor((y0 + H) / 256); ty += 1) {
+          if (ty < 0 || ty >= n) continue;
+          const txm = ((tx % n) + n) % n;
+          images.push({ cle: `${z}/${txm}/${ty}`, src: satelliteConfig().tuiles.replace('{z}', String(z)).replace('{x}', String(txm)).replace('{y}', String(ty)), x: tx * 256 - x0, y: ty * 256 - y0 });
+        }
+      }
+    }
   } else pin = { x: L / 2, y: H / 2 };
   return (
-    <svg className="v-mini-carte" viewBox={`0 0 ${L} ${H}`} preserveAspectRatio="xMidYMid slice" style={{ height: hauteur }} aria-hidden="true">
-      <g className="v-mini-rues" transform={`rotate(-18 ${L / 2} ${H / 2})`}>
-        {Array.from({ length: 9 }, (_, i) => <line key={`h${i}`} x1={-80} x2={L + 80} y1={-30 + i * 28} y2={-30 + i * 28} className={i % 3 === 1 ? 'large' : ''} />)}
-        {Array.from({ length: 12 }, (_, i) => <line key={`v${i}`} y1={-80} y2={H + 80} x1={-40 + i * 34} x2={-40 + i * 34} className={i % 4 === 2 ? 'large' : ''} />)}
-      </g>
-      {incident && pin && <rect x={pin.x - 26} y={pin.y - 26} width={52} height={52} rx={4} className={`v-mini-incident ${incident}`} transform={`rotate(-18 ${pin.x} ${pin.y})`} />}
-      {d && <path d={d} className="v-mini-trace" />}
-      {pin && !incident && (
-        <g transform={`translate(${pin.x} ${pin.y})`} className="v-mini-pin">
-          <path d="M0 2c-4-5-6-8-6-11a6 6 0 0 1 12 0c0 3-2 6-6 11z" transform="translate(0 -2)" />
-          <circle cx="0" cy="-11" r="2.2" />
-        </g>
+    <div className={`v-mini-carte${images.length ? ' reelle' : ''}`} style={{ height: hauteur }} aria-hidden="true">
+      {images.length > 0 && (
+        <div className="v-mini-tuiles" style={{ aspectRatio: `${L} / ${H}` }}>
+          {images.map((im) => <img key={im.cle} src={im.src} alt="" loading="lazy" decoding="async" draggable={false} style={{ left: `${(im.x / L) * 100}%`, top: `${(im.y / H) * 100}%` }} />)}
+        </div>
       )}
-      {pin && incident && (
-        <g transform={`translate(${pin.x} ${pin.y})`} className={`v-mini-cle ${incident}`}>
-          <path d="M-7 7l8-8M3-3a3.5 3.5 0 1 0 4-4l-2 2-2-2 2-2a3.5 3.5 0 0 0-4 4z" fill="none" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-          <circle cx="0" cy="12" r="2" />
-        </g>
-      )}
-    </svg>
+      <svg viewBox={`0 0 ${L} ${H}`} preserveAspectRatio="xMidYMid slice">
+        {images.length === 0 && (
+          <g className="v-mini-rues" transform={`rotate(-18 ${L / 2} ${H / 2})`}>
+            {Array.from({ length: 9 }, (_, i) => <line key={`h${i}`} x1={-80} x2={L + 80} y1={-30 + i * 28} y2={-30 + i * 28} className={i % 3 === 1 ? 'large' : ''} />)}
+            {Array.from({ length: 12 }, (_, i) => <line key={`v${i}`} y1={-80} y2={H + 80} x1={-40 + i * 34} x2={-40 + i * 34} className={i % 4 === 2 ? 'large' : ''} />)}
+          </g>
+        )}
+        {incident && pin && <rect x={pin.x - 26} y={pin.y - 26} width={52} height={52} rx={4} className={`v-mini-incident ${incident}`} transform={`rotate(-18 ${pin.x} ${pin.y})`} />}
+        {d && <path d={d} className="v-mini-trace-bord" />}
+        {d && <path d={d} className="v-mini-trace" />}
+        {pin && !incident && (
+          <g transform={`translate(${pin.x} ${pin.y})`} className="v-mini-pin">
+            <path d="M0 2c-4-5-6-8-6-11a6 6 0 0 1 12 0c0 3-2 6-6 11z" transform="translate(0 -2)" />
+            <circle cx="0" cy="-11" r="2.2" />
+          </g>
+        )}
+        {pin && incident && (
+          <g transform={`translate(${pin.x} ${pin.y})`} className={`v-mini-cle ${incident}`}>
+            <path d="M-7 7l8-8M3-3a3.5 3.5 0 1 0 4-4l-2 2-2-2 2-2a3.5 3.5 0 0 0-4 4z" fill="none" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx="0" cy="12" r="2" />
+          </g>
+        )}
+      </svg>
+    </div>
   );
 }
 
 /** Ligne du temps « 06AM ─────●───── 11PM » avec le curseur à la position du moment. */
-export function LigneTemps({ debut = '06h', fin = '23h', position = 0.5, icone }: { debut?: string; fin?: string; position?: number; icone?: ReactNode }) {
+export function LigneTemps({ debut = '06h', fin = '23h', position = 0.5, icone, segments }: {
+  debut?: string; fin?: string; position?: number; icone?: ReactNode;
+  /** Périodes réelles sur la journée (fractions 0..1) : service en ligne, courses, livraisons. */
+  segments?: Array<{ debut: number; fin: number; ton?: 'service' | 'course' | 'livraison' }>;
+}) {
+  const b = (x: number) => Math.max(0, Math.min(1, x));
   return (
     <div className="v-ligne-temps" aria-hidden="true">
       <span>{debut}</span>
-      <div className="v-ligne-piste"><i className="v-ligne-curseur" style={{ left: `${Math.max(0, Math.min(1, position)) * 100}%` }}>{icone}</i></div>
+      <div className="v-ligne-piste">
+        {segments?.map((s, i) => <i key={i} className={`v-ligne-segment ${s.ton ?? 'course'}`} style={{ left: `${b(s.debut) * 100}%`, width: `${Math.max(0.6, (b(s.fin) - b(s.debut)) * 100)}%` }} />)}
+        <i className="v-ligne-curseur" style={{ left: `${b(position) * 100}%` }}>{icone}</i>
+      </div>
       <span>{fin}</span>
     </div>
   );

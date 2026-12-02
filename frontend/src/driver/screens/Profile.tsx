@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { IconCamera, IconCheck, IconImage, IconPhone, IconShield, IconStar } from '../../icons';
 import { useTheme, type Accent } from '../../theme';
-import { ChoixCouleur, ChoixStyle, ChoixTheme, MelerCouleurs } from '../../components/Apparence';
+import { ChoixCouleur, ChoixStyle, ChoixTheme, EconomieDonnees, MelerCouleurs } from '../../components/Apparence';
 import { EMERGENCY_NUMBERS } from '../../api';
 import type { ScreenProps } from '../Driver';
 import type { DriverProfile, KycStatus, ProfilePatch } from '../types';
@@ -157,6 +157,7 @@ export function Profile({ app, unread, openNotices }: ScreenProps) {
       <Section title={tr('Préférences')}>
         {/* Mêmes réglages que l'app cliente 1.5.9 : thème, couleur, empreinte ou visage, langue. */}
         <ChoixStyle titre={tr('Dessin de l’application')} detail={tr('Verre : nuit et verre fumé · Apple : blanc pur · Orion : la version 2.6')} libelles={{ verre: tr('Verre'), apple: tr('Apple'), orion: tr('Orion') }} />
+        <EconomieDonnees titre={tr('Économie de données')} detail={tr('Carte légère sans image satellite ni relief : moins de mégaoctets consommés. Automatique en 2G/3G.')} />
         {dessin !== 'verre' && <div className="dv-pref-titre">{tr('Thème')}</div>}
         <ChoixTheme libelles={{ light: tr('Clair'), dark: tr('Sombre'), system: tr('Système') }} />
         <div className="dv-pref-titre">{tr('Couleur')}</div>

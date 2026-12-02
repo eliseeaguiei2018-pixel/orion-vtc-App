@@ -6,6 +6,7 @@ import { useTheme } from '../theme';
 import { estVerre } from '../styleApp';
 import { tonTrafic } from './CarteReelle';
 import { enregistrerCarte } from './carteCommandes';
+import { GOOGLE_PLAN_SOMBRE } from '../verre/tokens';
 import { itineraire, type ItineraireRoute } from '../api';
 import { itineraireGoogle } from '../itineraireGoogle';
 import { nomVoitureDessus, rendu } from './Vehicules';
@@ -300,7 +301,13 @@ export function CarteGoogle({ origin, destination, stops = [], car, vehicle = 'c
           zoomer: (d) => m.setZoom((m.getZoom() ?? 14) + d),
           recentrer: () => { const p = derniere.current?.pos ?? origin; m.panTo(p); if ((m.getZoom() ?? 0) < 15) m.setZoom(15); },
           nord: () => m.setHeading?.(0),
-          basculerVue: () => m.setTilt?.((m.getTilt?.() ?? 0) > 0 ? 0 : 45),
+          // Globe : satellite incliné → satellite à plat → plan sombre (dessin Google aux tons du Style Verre) → satellite incliné.
+          basculerVue: () => {
+            const plan = m.getMapTypeId?.() === 'roadmap';
+            if (plan) { m.setOptions({ styles: [] }); m.setMapTypeId?.('satellite'); m.setTilt?.(45); return; }
+            if ((m.getTilt?.() ?? 0) > 0) { m.setTilt?.(0); return; }
+            m.setMapTypeId?.('roadmap'); m.setOptions({ styles: GOOGLE_PLAN_SOMBRE });
+          },
         });
       }
     }).catch(() => { if (!annule) echec.current(); });

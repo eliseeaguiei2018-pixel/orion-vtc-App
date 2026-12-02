@@ -14,7 +14,18 @@ export interface EntreeJournal {
   rideId?: string;
 }
 
-export interface VehiculeFlotte { id: string; nom: string; categorie: string; moto: boolean; enCourse: boolean; lat: number; lng: number }
+export interface VehiculeFlotte {
+  id: string; nom: string; categorie: string; moto: boolean; enCourse: boolean; lat: number; lng: number;
+  /** Télémétrie réelle de l'appareil du chauffeur (absente tant que l'app n'en a pas envoyé). */
+  precision?: number | null; reseau?: string | null; batterie?: number | null;
+  /** Début de la période en service en cours et dernier signe de vie (ISO). */
+  enServiceDepuis?: string | null; vuLe?: string | null;
+  /** Courses du jour de ce chauffeur (ligne de temps du pod). */
+  coursesDuJour?: Array<{ debut: string; fin: string | null; service: Service }>;
+}
+
+/** Temps d'approche du jour, par commune de prise en charge (attribution → arrivée au rendez-vous). */
+export interface ApprocheCommune { commune: string; courses: number; medianeSec: number; moyenneSec: number }
 
 export interface CourseActive {
   id: string; service: Service; statut: string; client: string; conducteur: string | null; montant: number;
@@ -35,6 +46,8 @@ export interface EtatTableau {
   parHeure: Array<{ heure: number; courses: number; livraisons: number }>;
   paiements: Record<string, number>;
   flotte: VehiculeFlotte[];
+  /** Temps d'approche par commune (vide tant qu'aucune prise en charge n'a été mesurée aujourd'hui). */
+  approcheParCommune?: ApprocheCommune[];
   /** Trajets tracés : les plus récents seulement (le total est dans `enDirect`). */
   coursesActives: CourseActive[];
   /**

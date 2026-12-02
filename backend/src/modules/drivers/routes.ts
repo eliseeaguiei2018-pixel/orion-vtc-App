@@ -23,7 +23,13 @@ const registerSchema = z.object({
 });
 
 const onlineSchema = z.object({ position: latLng });
-const locationSchema = z.object({ position: latLng });
+// Télémétrie de l'appareil, facultative : un vieux client qui ne l'envoie pas reste accepté.
+const telemetrieSchema = z.object({
+  precision: z.number().min(0).max(100_000),
+  reseau: z.string().max(16),
+  batterie: z.number().min(0).max(100),
+}).partial();
+const locationSchema = z.object({ position: latLng, telemetrie: telemetrieSchema.optional() });
 
 export async function driverRoutes(app: FastifyInstance, container: Container): Promise<void> {
   app.post('/drivers', async (req, reply) => {
@@ -86,6 +92,7 @@ export async function driverRoutes(app: FastifyInstance, container: Container): 
     if (!container.drivers.get(id)) throw notFound('Chauffeur introuvable');
     const body = parse(locationSchema, req.body);
     await container.drivers.updateLocation(id, body.position);
+    if (body.telemetrie) container.drivers.setTelemetrie(id, body.telemetrie);
 
     // Diffusion temps réel : suivi précis côté client (room de la course active).
     container.realtime.publish(driverRoom(id), 'driver.location', { driverId: id, position: body.position });

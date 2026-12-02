@@ -46,6 +46,8 @@ const PAIEMENT: Record<string, string> = {
 const fcfa = (n: number) => `${Math.round(n).toLocaleString('fr-FR').replace(/ | /g, ' ')} F`;
 const debutDuJour = (maintenant = new Date()) => { const d = new Date(maintenant); d.setHours(0, 0, 0, 0); return d.getTime(); };
 const service = (r: Ride): Service => (r.serviceType === 'delivery' ? 'livraison' : 'course');
+/** Horodatage ISO du premier événement d'un type sur la course, sinon `undefined`. */
+const evenement = (r: Ride, type: string): string | undefined => r.events.find((e) => e.type === type)?.at;
 /** Moment où la course a atteint un statut (horodatage de l'événement). */
 const momentDe = (r: Ride, type: string) => r.events.find((e) => e.type === type)?.at;
 /** Accord en français : 0 et 1 au singulier. */
@@ -246,10 +248,47 @@ export class TableauDeBord {
     // les 4 secondes. La carte reçoit alors des points compacts [lng, lat] : véhicules
     // libres d'un côté, courses en cours (position réelle) de l'autre.
     const masse = enService.length > LIMITE_DETAIL_FLOTTE || actives.length > LIMITE_TRAJETS;
+    // Courses du jour par chauffeur (ligne de temps du pod) : début réel (départ) et fin.
+    const coursesParChauffeur = new Map<string, Array<{ debut: string; fin: string | null; service: Service }>>();
+    for (const r of duJour) {
+      if (!r.driverId) continue;
+      const debut = evenement(r, 'in_progress') ?? evenement(r, 'driver_confirmed') ?? evenement(r, 'accepted');
+      if (!debut) continue;
+      const fin = evenement(r, 'completed') ?? (r.status === 'cancelled' ? evenement(r, 'cancelled') : undefined) ?? null;
+      const liste = coursesParChauffeur.get(r.driverId) ?? [];
+      liste.push({ debut, fin, service: service(r) });
+      coursesParChauffeur.set(r.driverId, liste);
+    }
     const flotte = masse ? [] : enService.map((d) => {
       const p = positions.get(d.id)!;
-      return { id: d.id, nom: d.name, categorie: d.category, moto: d.category === 'moto', enCourse: d.availability === 'on_trip', lat: p.lat, lng: p.lng };
+      const t = d.telemetrie;
+      const vu = c.drivers.dernierSignal(d.id);
+      return {
+        id: d.id, nom: d.name, categorie: d.category, moto: d.category === 'moto', enCourse: d.availability === 'on_trip', lat: p.lat, lng: p.lng,
+        // Télémétrie réelle de l'appareil (absente tant que l'app n'en a pas envoyé).
+        precision: t?.precision ?? null, reseau: t?.reseau ?? null, batterie: t?.batterie ?? d.batteryPct ?? null,
+        enServiceDepuis: d.enServiceDepuis ? new Date(d.enServiceDepuis).toISOString() : null,
+        vuLe: vu ? new Date(vu).toISOString() : null,
+        coursesDuJour: coursesParChauffeur.get(d.id) ?? [],
+      };
     });
+    // TEMPS D'APPROCHE par commune de prise en charge : de l'attribution (confirmation du
+    // chauffeur, sinon attribution automatique) à l'arrivée au point de rendez-vous.
+    const approches = new Map<string, number[]>();
+    for (const r of duJour) {
+      const depart = evenement(r, 'driver_confirmed') ?? evenement(r, 'accepted');
+      const arrivee = evenement(r, 'arrived');
+      if (!depart || !arrivee) continue;
+      const secondes = (Date.parse(arrivee) - Date.parse(depart)) / 1000;
+      if (!(secondes > 0) || secondes > 3 * 3600) continue;
+      const commune = communeDe(r.origin) ?? 'Hors district';
+      approches.set(commune, [...(approches.get(commune) ?? []), secondes]);
+    }
+    const approcheParCommune = [...approches.entries()].map(([commune, valeurs]) => {
+      const tri = [...valeurs].sort((a, b) => a - b);
+      const mediane = tri.length % 2 ? tri[(tri.length - 1) / 2]! : (tri[tri.length / 2 - 1]! + tri[tri.length / 2]!) / 2;
+      return { commune, courses: tri.length, medianeSec: Math.round(mediane), moyenneSec: Math.round(tri.reduce((s, v) => s + v, 0) / tri.length) };
+    }).sort((a, b) => b.courses - a.courses);
     const r5 = (x: number) => Math.round(x * 1e5) / 1e5;
     const carte = masse
       ? {
@@ -320,6 +359,7 @@ export class TableauDeBord {
       parHeure,
       paiements,
       flotte,
+      approcheParCommune,
       carte,
       coursesActives: trajets.map((r) => {
         const pos = r.trace?.length ? r.trace[r.trace.length - 1]! : undefined;

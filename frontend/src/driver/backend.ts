@@ -1,3 +1,4 @@
+import type { Telemetrie } from './telemetrie';
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { baseTempsReel, enTeteRecaptcha, enTetesPasserelle } from '../securiteGoogle';
 import { configSocketUrl, etatServeur, fetchAppConfig, isLiveBackend, sosRepondre, sosSocketUrl, sosSuivi, sosTerminer, type AppConfig, type MotifFinSos, type SosSuivi } from '../api';
@@ -47,7 +48,8 @@ export interface DriverBackend {
 
   goOnline(position: LatLng): Promise<void>;
   goOffline(): Promise<void>;
-  sendLocation(position: LatLng): Promise<void>;
+  /** Position du véhicule, avec la télémétrie de l'appareil quand elle est connue. */
+  sendLocation(position: LatLng, telemetrie?: Telemetrie): Promise<void>;
   queue(): Promise<QueueInfo | null>;
   telemetry(body: { engine?: 'electric' | 'hybrid'; batteryPct?: number; batteryHealthPct?: number }): Promise<void>;
   updateProfile(patch: ProfilePatch): Promise<void>;
@@ -257,7 +259,8 @@ function createLiveBackend(): DriverBackend {
 
     async goOnline(position) { await post(`/drivers/${id()}/online`, { position }); },
     async goOffline() { await post(`/drivers/${id()}/offline`); },
-    async sendLocation(position) {
+    async sendLocation(position, telemetrie) {
+      const corps = telemetrie ? { position, telemetrie } : { position };
       // App installée : envoi par le réseau NATIF. Android freine les requêtes de la WebView
       // après 5 min en arrière-plan ; la position du chauffeur, elle, doit partir sans délai
       // (clients qui le voient approcher, dispatch, console).
@@ -265,12 +268,12 @@ function createLiveBackend(): DriverBackend {
         const r = await CapacitorHttp.post({
           url: `${API}/drivers/${id()}/location`,
           headers: { ...enTetesPasserelle(), 'content-type': 'application/json', authorization: `Bearer ${current.token}` },
-          data: { position }, connectTimeout: 8000, readTimeout: 8000,
+          data: corps, connectTimeout: 8000, readTimeout: 8000,
         });
         if (r.status >= 400) throw new ApiError(r.status, `Erreur ${r.status}`);
         return;
       }
-      await post(`/drivers/${id()}/location`, { position });
+      await post(`/drivers/${id()}/location`, corps);
     },
     async queue() {
       try { return await call<QueueInfo>(`/drivers/${id()}/queue`); } catch { return null; }

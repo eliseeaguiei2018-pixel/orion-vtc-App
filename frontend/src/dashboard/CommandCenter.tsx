@@ -9,24 +9,22 @@
  * inventé. Quand la flotte est vide, les cartes le disent.
  */
 import { useMemo, useState, type ReactNode } from 'react';
-import type { CourseActive, EtatTableau, VehiculeFlotte } from './types';
+import type { CourseActive, EtatTableau } from './types';
 import { communeDe } from './communes';
+import { familleDe, fractionDuJour, minutes } from './outils';
 import { PodVehicule } from '../components/PodVehicule';
 import { CarteAlerte, ChiffreVerre, CourbeVerre, Nombre, PaliersVerre, TitreVerre, TuileKpi } from '../components/verreUi';
 import { FloatingKpiCard, GlassCard, GlassPillButton } from '../components/verre/GlassCard';
 import { carteActive } from '../components/carteCommandes';
+import { useEconomie } from '../economieDonnees';
 
 const fcfa = (n: number) => `${Math.round(n).toLocaleString('fr-FR')} F`;
+
 type Filtre = 'tous' | 'berline' | 'scooter' | 'cargo';
 const FILTRES: Array<{ id: Filtre; libelle: string }> = [
   { id: 'tous', libelle: 'Toute la flotte' }, { id: 'berline', libelle: 'Berlines' }, { id: 'scooter', libelle: 'Scooters' }, { id: 'cargo', libelle: 'Cargos' },
 ];
-/** Famille de véhicule ORION d'après la fiche de flotte (berline des gammes Argent/Or/Diamant, scooter de livraison, cargo). */
-export function familleDe(v: VehiculeFlotte): Exclude<Filtre, 'tous'> {
-  if (v.moto) return 'scooter';
-  if (/cargo|camion|utilitaire/i.test(v.categorie)) return 'cargo';
-  return 'berline';
-}
+export { familleDe };
 
 export function CommandCenter({ etat, carte, bas, selection, onSelection, filtre, onFiltre, maintenant }: {
   etat: EtatTableau;
@@ -39,6 +37,7 @@ export function CommandCenter({ etat, carte, bas, selection, onSelection, filtre
   maintenant: Date;
 }) {
   const [alertesRepliees, setAlertesRepliees] = useState(false);
+  const economie = useEconomie();
   const a = etat.aujourdhui;
   const flotte = etat.flotte;
   const filtree = useMemo(() => flotte.filter((v) => filtre === 'tous' || familleDe(v) === filtre), [flotte, filtre]);
@@ -60,6 +59,7 @@ export function CommandCenter({ etat, carte, bas, selection, onSelection, filtre
   const pic = parHeure.reduce((m, n, i) => (n > parHeure[m]! ? i : m), 0);
   const charge = enLigne > 0 ? Math.round((etat.conducteurs.enCourse / enLigne) * 100) : 0;
   const choisi = selection ? flotte.find((v) => v.id === selection) ?? null : null;
+  const approches = etat.approcheParCommune ?? [];
   const courseChoisie = choisi ? parConducteur.get(choisi.nom) ?? null : null;
 
   // Activité par commune : véhicules disponibles, en course, courses en recherche d'un chauffeur.
@@ -115,15 +115,25 @@ export function CommandCenter({ etat, carte, bas, selection, onSelection, filtre
           {filtree.slice(0, 6).map((v) => {
             const course = parConducteur.get(v.nom) ?? null;
             const famille = familleDe(v);
+            // Télémétrie RÉELLE de l'appareil : rien n'est affiché tant que l'app ne l'a pas envoyée.
+            const silenceMin = v.vuLe ? (maintenant.getTime() - Date.parse(v.vuLe)) / 60_000 : null;
+            const muet = silenceMin !== null && silenceMin > 2;
+            const gps = muet ? false : v.precision != null ? v.precision <= 80 : undefined;
+            const reseau = v.reseau ? !/^(slow-2g|2g)$/.test(v.reseau) : undefined;
+            const segments = [
+              ...(v.enServiceDepuis ? [{ debut: fractionDuJour(v.enServiceDepuis), fin: fractionDuJour(maintenant), ton: 'service' as const }] : []),
+              ...(v.coursesDuJour ?? []).map((c) => ({ debut: fractionDuJour(c.debut), fin: c.fin ? fractionDuJour(c.fin) : fractionDuJour(maintenant), ton: c.service })),
+            ];
             return (
               <PodVehicule key={v.id} toujours compact classe={selection === v.id ? 'on' : ''}
                 titre={v.nom} hash={v.id} date={course ? course.trajet : `${communeDe(v)} · ${v.moto ? 'scooter' : v.categorie}`}
                 vehicule={famille === 'scooter' ? 'scooter' : famille === 'cargo' ? 'suv' : 'berline'}
                 badge={course ? { lettre: course.service === 'livraison' ? 'L' : 'C', numero: course.id.replace(/[^a-z0-9]/gi, '').slice(-5).toUpperCase() } : undefined}
                 etat={v.enCourse ? { libelle: course?.service === 'livraison' ? 'En livraison' : 'En course', ton: 'bleu' } : { libelle: 'Disponible', ton: 'ok' }}
-                gps reseau reseauLibelle="4G"
-                carte={{ trace: course?.itineraire ?? (course ? [course.origine, course.destination] : null), point: course?.position ?? { lat: v.lat, lng: v.lng }, titre: course ? course.client : communeDe(v), adresse: course ? fcfa(course.montant) : 'Position du véhicule' }}
-                ligneTemps={{ position: (maintenant.getHours() * 60 + maintenant.getMinutes()) / 1440 }}
+                gps={gps} gpsLibelle={v.precision != null ? `GPS ±${Math.round(v.precision)} m` : 'GPS'} sansSignal={silenceMin !== null ? `Aucun signal · ${Math.round(silenceMin)} min` : 'Aucun signal'}
+                reseau={reseau} reseauLibelle={(v.reseau ?? '').toUpperCase()} batterie={v.batterie}
+                carte={{ trace: course?.itineraire ?? (course ? [course.origine, course.destination] : null), point: course?.position ?? { lat: v.lat, lng: v.lng }, titre: course ? course.client : communeDe(v), adresse: course ? fcfa(course.montant) : 'Position du véhicule', tuiles: !economie }}
+                ligneTemps={{ position: (maintenant.getHours() * 60 + maintenant.getMinutes()) / 1440, segments }}
                 onOuvrir={() => onSelection(selection === v.id ? null : v.id)} />
             );
           })}
@@ -161,7 +171,23 @@ export function CommandCenter({ etat, carte, bas, selection, onSelection, filtre
           </div>
         </div>
         <div className="cc-bas">
-          <GlassCard titre="Activité par commune" sousTitre="véhicules disponibles · en course · clients en attente">
+          {approches.length > 0 ? (
+          <GlassCard titre="Temps d’approche par commune" sousTitre="médiane du jour, de l’attribution à l’arrivée au rendez-vous">
+            <ul className="cc-communes">
+              {approches.slice(0, 5).map((c) => {
+                const max = Math.max(60, ...approches.map((x) => x.medianeSec));
+                return (
+                  <li key={c.commune}>
+                    <span className="cc-commune-nom">{c.commune}</span>
+                    <span className="cc-commune-barre"><i className={c.medianeSec > 900 ? 'demande' : 'dispo'} style={{ width: `${(c.medianeSec / max) * 100}%` }} /></span>
+                    <span className="cc-commune-val">{minutes(c.medianeSec)}<b> · {c.courses}</b></span>
+                  </li>
+                );
+              })}
+            </ul>
+          </GlassCard>
+          ) : (
+          <GlassCard titre="Activité par commune" sousTitre="aucune prise en charge mesurée aujourd’hui · véhicules disponibles · en course · clients en attente">
             {communes.length === 0 ? <p className="tb-vide">Aucun véhicule en service.</p> : (
               <ul className="cc-communes">
                 {communes.slice(0, 5).map((c) => {
@@ -181,6 +207,7 @@ export function CommandCenter({ etat, carte, bas, selection, onSelection, filtre
               </ul>
             )}
           </GlassCard>
+          )}
           <GlassCard titre="Volume passagers du jour" sousTitre={`${a.courses} course${a.courses > 1 ? 's' : ''} · ${a.livraisons} livraison${a.livraisons > 1 ? 's' : ''} · ${fcfa(a.chiffreAffaires)}`}>
             <Nombre n={terminees} unite="aujourd’hui" />
             <div className="cc-part"><span>Part des livraisons</span><i><b style={{ width: `${partLivraisons}%` }} /></i><span>{partLivraisons} %</span></div>

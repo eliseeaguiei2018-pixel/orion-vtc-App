@@ -1,3 +1,4 @@
+import { satelliteConfig } from '../mapConfig';
 import type { StyleSpecification, ExpressionSpecification } from 'maplibre-gl';
 import type { VectorConfig } from '../mapConfig';
 
@@ -56,8 +57,9 @@ const VERRE: Palette = {
 /** Tuiles d'altitude ouvertes (Mapzen Terrain Tiles, AWS Open Data) : relief 3D et ombrage du Style Verre. */
 export const RELIEF_TUILES = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
 /** Imagerie satellite (Esri World Imagery) : le fond du Style Verre. Attribution portée par la carte. */
-export const SATELLITE_TUILES = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
-export const SATELLITE_ATTRIBUTION = 'Imagerie © Esri, Maxar, Earthstar Geographics';
+/** Source satellite (Esri par défaut, remplaçable par variable d'environnement : voir mapConfig). */
+export const SATELLITE_TUILES = satelliteConfig().tuiles;
+export const SATELLITE_ATTRIBUTION = satelliteConfig().attribution;
 
 let finesse = 1;
 const largeur = (base: number, z18: number): ExpressionSpecification =>
@@ -143,11 +145,11 @@ export function styleOrion(mode: ModeCarte, cfg: VectorConfig): StyleSpecificati
       { id: 'fond', type: 'background', paint: { 'background-color': P.fond } },
       // Imagerie satellite vive : un peu plus de contraste et de saturation, les ombres gardent leur profondeur.
       ...(verre ? [{ id: 'satellite', type: 'raster' as const, source: 'satellite', paint: { 'raster-saturation': 0.12, 'raster-contrast': 0.08, 'raster-brightness-max': 0.96, 'raster-fade-duration': 200 } }] : []),
-      ...(verre ? [] : [
-        { id: 'residentiel', type: 'fill' as const, source: 'osm', 'source-layer': 'landuse', filter: classe('residential', 'suburb', 'neighbourhood'), paint: { 'fill-color': P.residentiel } },
-        { id: 'parcs', type: 'fill' as const, source: 'osm', 'source-layer': 'park', paint: { 'fill-color': P.parc } },
-        { id: 'vegetation', type: 'fill' as const, source: 'osm', 'source-layer': 'landcover', filter: classe('wood', 'grass', 'farmland', 'wetland'), paint: { 'fill-color': P.parc, 'fill-opacity': 0.7 } },
-      ]),
+      // Remplissages vectoriels : cachés sous le satellite (Style Verre), ils reprennent le
+      // dessus si l'imagerie ne répond pas (repli, voir `replierVectoriel`).
+      { id: 'residentiel', type: 'fill' as const, source: 'osm', 'source-layer': 'landuse', filter: classe('residential', 'suburb', 'neighbourhood'), layout: { visibility: verre ? 'none' as const : 'visible' as const }, paint: { 'fill-color': verre ? SOMBRE.residentiel : P.residentiel } },
+      { id: 'parcs', type: 'fill' as const, source: 'osm', 'source-layer': 'park', layout: { visibility: verre ? 'none' as const : 'visible' as const }, paint: { 'fill-color': verre ? SOMBRE.parc : P.parc } },
+      { id: 'vegetation', type: 'fill' as const, source: 'osm', 'source-layer': 'landcover', filter: classe('wood', 'grass', 'farmland', 'wetland'), layout: { visibility: verre ? 'none' as const : 'visible' as const }, paint: { 'fill-color': verre ? SOMBRE.parc : P.parc, 'fill-opacity': 0.7 } },
       { id: 'eau', type: 'fill', source: 'osm', 'source-layer': 'water', paint: { 'fill-color': P.eau } },
       { id: 'cours-eau', type: 'line', source: 'osm', 'source-layer': 'waterway', paint: { 'line-color': P.eau, 'line-width': largeur(1.4, 8) } },
       ...(verre ? [{
@@ -295,4 +297,19 @@ export function styleOrion(mode: ModeCarte, cfg: VectorConfig): StyleSpecificati
       },
     ] as StyleSpecification['layers'],
   };
+}
+
+/**
+ * REPLI : l'imagerie satellite ne répond pas (réseau faible, serveur bloqué) — la carte garde
+ * ses tracés, repères et feux, et redevient le fond vectoriel sombre : satellite et relief
+ * cachés, remplissages vectoriels visibles, fond et eau aux tons du dessin sombre.
+ */
+export function replierVectoriel(m: { getLayer(id: string): unknown; setLayoutProperty(id: string, p: string, v: unknown): unknown; setPaintProperty(id: string, p: string, v: unknown): unknown; setTerrain(t: null): unknown }): void {
+  for (const id of ['satellite', 'relief']) if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', 'none');
+  for (const id of ['residentiel', 'parcs', 'vegetation']) if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', 'visible');
+  try { m.setTerrain(null); } catch { /* pas de relief */ }
+  if (m.getLayer('fond')) m.setPaintProperty('fond', 'background-color', SOMBRE.fond);
+  if (m.getLayer('eau')) m.setPaintProperty('eau', 'fill-color', SOMBRE.eau);
+  if (m.getLayer('cours-eau')) m.setPaintProperty('cours-eau', 'line-color', SOMBRE.eau);
+  if (m.getLayer('batiments')) m.setPaintProperty('batiments', 'fill-extrusion-opacity', 0.85);
 }

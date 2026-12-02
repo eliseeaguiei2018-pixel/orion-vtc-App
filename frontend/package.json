@@ -9,6 +9,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
     "check:langues": "node scripts/verifier-langues-chauffeur.mjs && node scripts/verifier-langues-client.mjs",
     "build:chauffeur": "node scripts/construire-app-chauffeur.mjs",
     "cap:chauffeur:android": "node scripts/construire-app-chauffeur.mjs android",
