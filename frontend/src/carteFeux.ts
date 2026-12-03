@@ -72,8 +72,9 @@ export const peagesGeoJSON = (liste: readonly Peage[] = PEAGES, actifs: readonly
 });
 
 /**
- * Ajoute les feux et les péages à une carte MapLibre (carte ORION de l'app chauffeur, de la
- * console et du tableau de bord). Sans danger si la carte les a déjà.
+ * Ajoute les feux et les péages à une carte MapLibre (console et tableau de bord : vue de
+ * supervision). Sans danger si la carte les a déjà. Les cartes des apps client et ORION Pro
+ * n'affichent plus les feux (ils encombraient la carte) : voir `ajouterPeages`.
  */
 export function ajouterFeuxEtPeages(m: CarteMl, sombre: boolean, police: string[] = ['Noto Sans Regular'], zoomFeux: number = ZOOM_FEUX): void {
   if (m.getSource('feux')) return;
@@ -83,6 +84,13 @@ export function ajouterFeuxEtPeages(m: CarteMl, sombre: boolean, police: string[
     id: 'feux', type: 'symbol', source: 'feux', minzoom: zoomFeux,
     layout: { 'icon-image': 'feu-tricolore', 'icon-size': ['interpolate', ['linear'], ['zoom'], zoomFeux, 0.7, 18, 1.1], 'icon-allow-overlap': true, 'icon-ignore-placement': true },
   });
+  ajouterPeages(m, sombre, police);
+  void chargerFeux().then((f) => { (m.getSource('feux') as GeoJSONSource | undefined)?.setData(feuxGeoJSON(f)); });
+}
+
+/** Ajoute les seuls postes de péage à une carte MapLibre (apps client et ORION Pro). */
+export function ajouterPeages(m: CarteMl, sombre: boolean, police: string[] = ['Noto Sans Regular']): void {
+  if (m.getSource('peages')) return;
   m.addSource('peages', { type: 'geojson', data: peagesGeoJSON() });
   m.addLayer({
     id: 'peages', type: 'circle', source: 'peages', minzoom: ZOOM_PEAGES,
@@ -97,7 +105,6 @@ export function ajouterFeuxEtPeages(m: CarteMl, sombre: boolean, police: string[
     layout: { 'text-field': ['concat', 'Péage · ', ['to-string', ['get', 'montant']], ' F'], 'text-font': police, 'text-size': 11, 'text-offset': [0, 1.3], 'text-anchor': 'top' },
     paint: { 'text-color': sombre ? '#f3f4f6' : '#1c1e22', 'text-halo-color': sombre ? '#111214' : '#ffffff', 'text-halo-width': 1.4 },
   });
-  void chargerFeux().then((f) => { (m.getSource('feux') as GeoJSONSource | undefined)?.setData(feuxGeoJSON(f)); });
 }
 
 /** Met en avant les péages de l'itinéraire choisi (cercle plein orange). */

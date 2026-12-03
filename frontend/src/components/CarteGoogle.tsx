@@ -3,17 +3,15 @@ import { cleZones, elementZone, type ZoneCarte } from './zonesCarte';
 import type { LatLng } from '../types';
 import type { VehiculeProche } from '../api';
 import { useTheme } from '../theme';
-import { estVerre } from '../styleApp';
 import { tonTrafic } from './CarteReelle';
 import { enregistrerCarte } from './carteCommandes';
-import { GOOGLE_PLAN_SOMBRE } from '../verre/tokens';
 import { itineraire, type ItineraireRoute } from '../api';
 import { itineraireGoogle } from '../itineraireGoogle';
 import { nomVoitureDessus, rendu } from './Vehicules';
 import { causeRefus, chargerGoogle, cleRefusee, essaiSansCle, motifRefus, reessayerGoogle, type GMap, type GoogleMaps, type GPolyline } from '../carteGoogle';
 import { useI18n } from '../i18n';
 import { IconMap, IconRefresh } from '../icons';
-import { chargerFeux, HTML_FEU, ZOOM_FEUX, ZOOM_PEAGES } from '../carteFeux';
+import { ZOOM_PEAGES } from '../carteFeux';
 import { PEAGES_TARIF } from '../tarifServeur';
 
 /**
@@ -84,9 +82,7 @@ function coucheRoutiere(g: GoogleMaps, m: GMap): { actifs: (ids: string[]) => vo
   const boite = document.createElement('div');
   boite.className = 'gm-couche-routiere';
   const o = new g.OverlayView();
-  let feux: [number, number, number][] = [];
   let actifs: string[] = [];
-  const elFeux: HTMLDivElement[] = [];
   const elPeages = PEAGES_TARIF.map((p) => {
     const e = element('gm-peage', `<i></i><span>Péage · ${p.montant} F</span>`);
     e.title = p.nom;
@@ -97,22 +93,7 @@ function coucheRoutiere(g: GoogleMaps, m: GMap): { actifs: (ids: string[]) => vo
     const proj = o.getProjection();
     if (!proj) return;
     const z = m.getZoom();
-    const b = m.getBounds();
-    let n = 0;
-    if (z >= ZOOM_FEUX && b) {
-      const ne = b.getNorthEast(), so = b.getSouthWest(), marge = 0.004;
-      for (const [lat, lng] of feux) {
-        if (lat > ne.lat() + marge || lat < so.lat() - marge || lng > ne.lng() + marge || lng < so.lng() - marge) continue;
-        const p = proj.fromLatLngToDivPixel(new g.LatLng(lat, lng));
-        if (!p) continue;
-        let el = elFeux[n];
-        if (!el) { el = element('gm-feu', HTML_FEU); boite.appendChild(el); elFeux.push(el); }
-        el.style.display = '';
-        el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%)`;
-        if (++n >= 300) break;
-      }
-    }
-    for (let i = n; i < elFeux.length; i++) elFeux[i]!.style.display = 'none';
+    // Les feux tricolores ne sont plus dessinés (ils encombraient la carte) : seuls les péages restent.
     PEAGES_TARIF.forEach((pg, i) => {
       const el = elPeages[i]!;
       const actif = actifs.includes(pg.id);
@@ -129,7 +110,6 @@ function coucheRoutiere(g: GoogleMaps, m: GMap): { actifs: (ids: string[]) => vo
   o.draw = dessiner;
   o.onRemove = () => { boite.remove(); };
   const ecoute = g.event.addListener(m, 'idle', dessiner);
-  void chargerFeux().then((f) => { feux = f?.points ?? []; dessiner(); });
   o.setMap(m);
   return { actifs: (ids) => { actifs = ids; dessiner(); }, retirer: () => { ecoute.remove(); o.setMap(null); } };
 }
@@ -173,7 +153,7 @@ export function prechaufferCarte(sombre: boolean, centre: LatLng): void {
     hote.className = 'carte-hote';
     reserve.appendChild(hote);
     document.body.appendChild(reserve);
-    partagee = { carte: new g.Map(hote, optionsCarte(g, sombre, centre, 15)), hote, sombre, satellite: estVerre(), occupee: false };
+    partagee = { carte: new g.Map(hote, optionsCarte(g, sombre, centre, 15)), hote, sombre, satellite: false, occupee: false };
     traficEnDirect(g, partagee.carte);
   }).catch(() => { /* pas de réseau : la carte sera créée, ou signalée indisponible, à l'ouverture */ });
 }
@@ -204,13 +184,14 @@ export function traficEnDirect(g: GoogleMaps, carte: GMap): void {
   if (g.TrafficLayer) new g.TrafficLayer().setMap(carte);
 }
 
-export function optionsCarte(g: GoogleMaps, sombre: boolean, centre: LatLng, zoom: number, satellite = estVerre()): Record<string, unknown> {
+export function optionsCarte(g: GoogleMaps, sombre: boolean, centre: LatLng, zoom: number, satellite = false): Record<string, unknown> {
   return {
     center: centre, zoom, disableDefaultUI: true, clickableIcons: false, gestureHandling: 'greedy', keyboardShortcuts: false,
     backgroundColor: sombre ? '#0c0d0f' : '#ffffff',
     ...(g.ColorScheme ? { colorScheme: sombre ? g.ColorScheme.DARK : g.ColorScheme.LIGHT } : {}),
-    // Style Verre : la carte en imagerie satellite, inclinée là où Google la propose en relief ;
-    // les tons sont éteints par la feuille (verre.css), les repères et tracés restent ceux d'ORION.
+    // Le PLAN Google classique, dans tous les styles (Verre compris) : c'est lui qui a toujours
+    // donné les bons itinéraires et les bons prix. L'imagerie satellite inclinée reste accessible
+    // par le bouton Globe des commandes rondes.
     ...(satellite ? { mapTypeId: 'satellite', tilt: 45 } : {}),
   };
 }
@@ -274,7 +255,7 @@ export function CarteGoogle({ origin, destination, stops = [], car, vehicle = 'c
     void chargerGoogle().then((g) => {
       if (annule || !boite.current) return;
       api.current = g;
-      if (partagee && partagee.sombre === sombre && partagee.satellite === verre && !partagee.occupee) {
+      if (partagee && partagee.sombre === sombre && !partagee.occupee) {
         partagee.occupee = true;
         boite.current.appendChild(partagee.hote);
         carte.current = partagee.carte;
@@ -284,14 +265,14 @@ export function CarteGoogle({ origin, destination, stops = [], car, vehicle = 'c
         return;
       }
       const libre = !partagee || !partagee.occupee;
-      if (partagee && libre) { partagee.hote.remove(); partagee = null; }       // l'ancienne était dans l'autre thème ou l'autre style
+      if (partagee && libre) { partagee.hote.remove(); partagee = null; }       // l'ancienne était dans l'autre thème
       const hote = document.createElement('div');
       hote.className = 'carte-hote';
       boite.current.appendChild(hote);
-      const m = new g.Map(hote, optionsCarte(g, sombre, origin, 14, verre));
+      const m = new g.Map(hote, optionsCarte(g, sombre, origin, 14));
       traficEnDirect(g, m);
       carte.current = m;
-      if (libre) partagee = { carte: m, hote, sombre, satellite: verre, occupee: true }; else propre.current = true;
+      if (libre) partagee = { carte: m, hote, sombre, satellite: false, occupee: true }; else propre.current = true;
       g.event.addListenerOnce(m, 'tilesloaded', () => fermerAvisSansCle(hote));
       // Les surcouches ont besoin de la projection : elle arrive au premier « idle ».
       g.event.addListenerOnce(m, 'idle', () => { if (!annule) setPrete(true); });
@@ -301,12 +282,10 @@ export function CarteGoogle({ origin, destination, stops = [], car, vehicle = 'c
           zoomer: (d) => m.setZoom((m.getZoom() ?? 14) + d),
           recentrer: () => { const p = derniere.current?.pos ?? origin; m.panTo(p); if ((m.getZoom() ?? 0) < 15) m.setZoom(15); },
           nord: () => m.setHeading?.(0),
-          // Globe : satellite incliné → satellite à plat → plan sombre (dessin Google aux tons du Style Verre) → satellite incliné.
+          // Globe : plan Google classique (par défaut) ↔ imagerie satellite inclinée.
           basculerVue: () => {
-            const plan = m.getMapTypeId?.() === 'roadmap';
-            if (plan) { m.setOptions({ styles: [] }); m.setMapTypeId?.('satellite'); m.setTilt?.(45); return; }
-            if ((m.getTilt?.() ?? 0) > 0) { m.setTilt?.(0); return; }
-            m.setMapTypeId?.('roadmap'); m.setOptions({ styles: GOOGLE_PLAN_SOMBRE });
+            if (m.getMapTypeId?.() === 'satellite') { m.setTilt?.(0); m.setMapTypeId?.('roadmap'); return; }
+            m.setMapTypeId?.('satellite'); m.setTilt?.(45);
           },
         });
       }

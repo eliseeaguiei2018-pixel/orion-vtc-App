@@ -5,7 +5,7 @@ import { chargerML } from './chargerCarte';
 import type { LatLng } from '../types';
 import { useTheme } from '../theme';
 import type { VectorConfig } from '../mapConfig';
-import { ajouterFeuxEtPeages, marquerPeages } from '../carteFeux';
+import { ajouterPeages, marquerPeages } from '../carteFeux';
 import { itineraire, type ItineraireRoute } from '../api';
 import { tonTrafic } from '../trafic';
 import { replierVectoriel, styleOrion } from './styleCarte';
@@ -215,8 +215,8 @@ export function CarteReelle({ origin, destination, stops = [], car, vehicle = 'c
             basculerVue: () => m.easeTo({ pitch: m.getPitch() > 20 ? 0 : 54, duration: 700 }),
           });
         }
-        // Feux tricolores du district et postes de péage (visibles en zoomant).
-        ajouterFeuxEtPeages(m, resolved !== 'light', [config.policesLocales ? 'NotoSansRegular' : 'Noto Sans Regular'], verre ? 17 : undefined);
+        // Postes de péage (visibles en zoomant). Plus de feux tricolores : ils encombraient la carte.
+        ajouterPeages(m, resolved !== 'light', [config.policesLocales ? 'NotoSansRegular' : 'Noto Sans Regular']);
         // Carte « comblée » : dès que l'index des lieux est chargé, la carte affiche tous ses
         // lieux et masque ceux des tuiles (un sous-ensemble du même répertoire).
         if (config.lieuxIndex) comblerCarte(m, () => annule);
