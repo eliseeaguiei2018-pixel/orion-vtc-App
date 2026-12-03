@@ -1593,9 +1593,10 @@ function Splash({ onDone }: { onDone: () => void }) {
 /* ----------------------------- Onboarding ---------------------------- */
 function Onboarding({ onStart, onLang }: { onStart: () => void; onLang: () => void }) {
   const { t } = useI18n();
+  const verre = useTheme().style === 'verre';
   return (
     <div className="onb">
-      <OrionMap origin={DEFAULT_ORIGIN.location} />
+      {verre ? <div className="v-fond-image" aria-hidden="true" /> : <OrionMap origin={DEFAULT_ORIGIN.location} />}
       <button className="avatar lang-fab" onClick={onLang} aria-label="Language"><IconGlobe size={20} /></button>
       <div style={{ position: 'relative', zIndex: 2 }} className="stack">
         <LogoApp size={76} className="rise" />
@@ -1865,7 +1866,7 @@ function AccueilSimple({ onSearch, onQuick, onAjouterLieu, onAide, onQuitter }: 
  * rangée de commandes rondes juste dessous ; la recherche, les six services (objets 3D dans des
  * disques de verre) et les lieux du client sont posés en bas dans des cartes de verre fumé.
  */
-function AccueilVerre({ announce, closed, deliveryOff, city, depart, centre, onLocaliser, onPosition, onBoite, onPlusTard, onHeure, onSearch, onCourse, onDelivery, onQuick, onAjouterLieu, onNav, onSoon, nonLus = 0 }:
+function AccueilVerre({ announce, closed, deliveryOff, city, depart, onPosition, onBoite, onPlusTard, onHeure, onSearch, onCourse, onDelivery, onQuick, onAjouterLieu, onNav, onSoon, nonLus = 0 }:
   Parameters<typeof HomeScreen>[0] & { centre: LatLng; onLocaliser: () => void }) {
   const { t } = useI18n();
   const [menu, setMenu] = useState(false);
@@ -1883,7 +1884,8 @@ function AccueilVerre({ announce, closed, deliveryOff, city, depart, centre, onL
   const libelleDepart = depart.source === 'gps' ? t('acc_position') : depart.source === 'manuel' ? depart.nom : t('acc_depart');
   return (
     <div className="screen v-accueil">
-      <OrionMap origin={centre} basCouvert={0.42} />
+      {/* L'image du parc en fond (plus de carte sur l'accueil) : le verre a quelque chose à laisser voir. */}
+      <div className="v-fond-image" aria-hidden="true" />
       <header className="v-accueil-haut">
         <span className="v-marque" aria-label="ORION"><LogoGlyph size={40} /></span>
         {TEMPS_REEL && <span className="test-reel-badge">Test temps réel</span>}
@@ -1906,8 +1908,6 @@ function AccueilVerre({ announce, closed, deliveryOff, city, depart, centre, onL
           </div>
         </>
       )}
-      <CommandesCarte onItineraire={onSearch} onBouclier={() => onNav('assurance')} onPosition={onLocaliser}
-        libelles={{ plus: t('v_zoom_plus'), moins: t('v_zoom_moins'), nord: t('v_nord'), vue: t('v_vue3d'), itineraire: t('acc_ou'), bouclier: t('ins_toggle'), position: t('acc_position') }} />
       <div className="v-accueil-bas">
         {closed && (
           <div className="v-accueil-avis verre-carte" role="alert">

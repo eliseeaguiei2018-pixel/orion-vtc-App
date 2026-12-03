@@ -385,11 +385,11 @@ strong, b { font-weight: 500; }
    ========================================================================================== */
 
 /* ---------------------------------------------------------------- Le fond : Abidjan vue du ciel, floutée */
-/* Les écrans sans carte posent leurs cartes de verre sur une vue satellite sombre et floutée
-   d'Abidjan : le verre a enfin quelque chose à laisser voir. */
+/* Les écrans sans carte posent leurs cartes de verre sur le parc vu du ciel, sombre et flouté
+   (la même image que l'accueil) : le verre a quelque chose à laisser voir. */
 :root, :root[data-theme='dark'], :root:not([data-theme='light']) {
-  --fond-verre: url('/rendus/verre/fond-abidjan.webp');
-  --surface: var(--dsm-glass-dark); --surface-2: rgba(36, 40, 38, 0.88);
+  --fond-verre: url('/rendus/verre/fond-parc-flou.webp');
+  --surface: var(--dsm-glass-dark); --surface-2: rgba(36, 40, 38, 0.93);
   --sheet-grad: var(--dsm-glass-olive); --toast-bg: var(--dsm-glass-dark);
 }
 html, body { background: #0b0b0c; }
@@ -562,7 +562,7 @@ body::before {
 
 /* ---------------------------------------------------------------- ORION Pro : course en verre v2 */
 :root .v-pro-course .dv-ride-map { border-radius: 0; border: 0; }
-:root .v-pro-course .dv-ride-sheet { background: linear-gradient(180deg, var(--dsm-glass-olive), rgba(18, 22, 20, 0.94)); border-top: 1px solid var(--dsm-border-highlight); }
+:root .v-pro-course .dv-ride-sheet { background: linear-gradient(180deg, var(--dsm-glass-olive), rgba(18, 22, 20, 0.96)); border-top: 1px solid var(--dsm-border-highlight); }
 :root .v-pro-course .dv-ride-sheet.reduite { padding-top: 10px; }
 :root .v-pro-course .dv-ride-resume-titre { font-size: 26px; }
 /* Sous le bandeau de guidage (tournez à droite…) : commandes, puis SOS et mention à droite / à gauche. */
@@ -588,4 +588,17 @@ body::before {
   background: linear-gradient(180deg, rgba(11, 11, 12, 0) 0%, rgba(11, 11, 12, 0.78) 34%, rgba(11, 11, 12, 0.96) 100%);
 }
 :root .onb .lang-fab { z-index: 2; }
+
+/* ---------------------------------------------------------------- Accueil et bienvenue : le parc vu du ciel */
+/* Plus de carte derrière l'accueil : la photo du parc (allées, pièce d'eau, massifs) occupe
+   l'écran, assombrie vers le bas pour que les cartes de verre et le texte restent lisibles. */
+.v-fond-image {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: #0b0b0c url('/rendus/verre/fond-parc.webp') center / cover no-repeat;
+}
+.v-fond-image::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(11, 11, 12, 0.28) 0%, rgba(11, 11, 12, 0.18) 30%, rgba(11, 11, 12, 0.62) 62%, rgba(11, 11, 12, 0.9) 100%);
+}
+:root .v-accueil .v-accueil-haut, :root .v-accueil .v-accueil-bas, :root .v-accueil .v-menu-services, :root .v-accueil .v-menu-voile { z-index: 2; }
 

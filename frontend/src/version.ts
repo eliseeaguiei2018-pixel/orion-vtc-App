@@ -1,7 +1,7 @@
 declare const __VERSION_WEB__: string;
 
 /** Numéro de version affiché dans l'app client et l'app chauffeur (aligné sur Android et iOS). */
-export const VERSION_APP = '2.8.1';
+export const VERSION_APP = '2.8.2';
 
 /**
  * Version web réellement en cours d'exécution : celle fixée à la construction officielle (APK ou
