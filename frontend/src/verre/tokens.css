@@ -17,14 +17,37 @@
   --dsm-bg-surface-elevated: #1B1D20;
   --dsm-bg-pill-active: #1E2124;
 
-  /* Verre dépoli (fond + flou à appliquer ensemble) */
+  /* Verre dépoli (fond + flou à appliquer ensemble) : une plaque épaisse de verre fumé. */
   --dsm-glass-dark: rgba(18, 22, 20, 0.92);
-  --dsm-glass-dark-blur: blur(20px) saturate(140%);
+  --dsm-glass-dark-blur: blur(34px) saturate(165%) brightness(0.98);
   --dsm-glass-olive: rgba(28, 38, 30, 0.90);
-  --dsm-glass-olive-blur: blur(24px) saturate(150%);
+  --dsm-glass-olive-blur: blur(36px) saturate(170%) brightness(0.98);
   --dsm-glass-pill: rgba(20, 24, 22, 0.84);
-  --dsm-glass-pill-blur: blur(16px);
-  --dsm-glass-reflet: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  --dsm-glass-pill-blur: blur(26px) saturate(160%);
+  --dsm-glass-reflet: inset 0 1px 0 rgba(255, 255, 255, 0.30), inset 0 -1px 0 rgba(0, 0, 0, 0.42);
+
+  /* Verre premium : ce qui fait lire une plaque de verre plutôt qu'un aplat.
+     - rim : le liseré d'arête, éclairé en haut à gauche (côté lumière), dans l'ombre en bas à droite,
+       avec une pointe chaude et une pointe froide (dispersion) aux angles ;
+     - sheen : le reflet diagonal d'une vitre ; top-light : la lumière douce qui tombe du haut ;
+     - grain : un grain très fin de verre dépoli (bruit SVG, blanc à 9 % au plus) ;
+     - fini : les trois couches de lumière à poser DEVANT la couleur du verre ;
+     - relief : arête haute claire, arête basse sombre, flancs ; depth : ombre portée en trois couches. */
+  --dsm-glass-rim: linear-gradient(135deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 236, 222, 0.36) 16%, rgba(255, 255, 255, 0.13) 36%, rgba(255, 255, 255, 0.05) 58%, rgba(196, 222, 255, 0.24) 82%, rgba(255, 255, 255, 0.50) 100%);
+  --dsm-glass-sheen: linear-gradient(116deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.09) 22%, rgba(255, 255, 255, 0) 44%, rgba(255, 255, 255, 0) 70%, rgba(255, 255, 255, 0.06) 100%);
+  --dsm-glass-top-light: radial-gradient(120% 80% at 22% -30%, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0) 60%), radial-gradient(70% 50% at 100% 110%, rgba(196, 222, 255, 0.07), rgba(196, 222, 255, 0) 70%);
+  --dsm-glass-grain: url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='160'%20height='160'%3E%3Cfilter%20id='g'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='0.85'%20numOctaves='2'%20stitchTiles='stitch'/%3E%3CfeColorMatrix%20values='0%200%200%200%201%200%200%200%200%201%200%200%200%200%201%200.09%200%200%200%200'/%3E%3C/filter%3E%3Crect%20width='160'%20height='160'%20filter='url(%23g)'/%3E%3C/svg%3E") 0 0 / 160px 160px repeat;
+  --dsm-glass-fini: var(--dsm-glass-grain), var(--dsm-glass-sheen), var(--dsm-glass-top-light);
+  --dsm-glass-relief: inset 0 1px 0 rgba(255, 255, 255, 0.30), inset 0 -1px 0 rgba(0, 0, 0, 0.42), inset 1px 0 0 rgba(255, 255, 255, 0.05), inset -1px 0 0 rgba(0, 0, 0, 0.10);
+  --dsm-glass-depth: 0 1px 1px rgba(0, 0, 0, 0.35), 0 10px 24px -10px rgba(0, 0, 0, 0.65), 0 36px 72px -26px rgba(0, 0, 0, 0.9);
+  /* Disques-lentilles (icônes, onglets) et champs creusés dans le verre. */
+  --dsm-glass-lens: radial-gradient(90% 70% at 50% 0%, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 62%);
+  --dsm-glass-lens-relief: inset 0 1px 0 rgba(255, 255, 255, 0.26), inset 0 -1px 0 rgba(0, 0, 0, 0.32);
+  --dsm-glass-creux: rgba(0, 0, 0, 0.22);
+  --dsm-glass-creux-relief: inset 0 1px 2px rgba(0, 0, 0, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+  /* Boutons blancs : des pastilles d'émail (dégradé léger, arête haute blanche, ombre). */
+  --dsm-email: linear-gradient(180deg, #ffffff 0%, #ebedef 100%);
+  --dsm-email-relief: inset 0 1px 0 #ffffff, inset 0 -1px 0 rgba(0, 0, 0, 0.10), 0 10px 24px -10px rgba(0, 0, 0, 0.7);
 
   /* Bordures */
   --dsm-border-subtle: rgba(255, 255, 255, 0.08);

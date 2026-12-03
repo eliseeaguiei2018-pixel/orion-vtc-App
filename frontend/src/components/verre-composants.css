@@ -38,7 +38,8 @@
 /* ---------------------------------------------------------------- Tuile KPI */
 .v-kpi {
   display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px 12px; padding: 16px 18px; min-height: 86px;
-  border-radius: 22px; background: var(--verre-plein, #141416); border: 1px solid var(--stroke, rgba(255, 255, 255, 0.08)); color: var(--text, #f4f4f5);
+  border-radius: 22px; background: var(--dsm-glass-fini, none), var(--verre-plein, #141416); border: 1px solid var(--stroke, rgba(255, 255, 255, 0.08)); color: var(--text, #f4f4f5);
+  box-shadow: var(--dsm-glass-relief, none);
   text-align: start; font-family: inherit; cursor: default;
 }
 button.v-kpi { cursor: pointer; }
@@ -73,10 +74,10 @@ button.v-kpi { cursor: pointer; }
 .v-pod {
   position: relative; display: flex; flex-direction: column; gap: 12px; padding: 16px 18px 16px; margin: 0 0 12px;
   border-radius: 26px; color: var(--text, #f4f4f5);
-  background: linear-gradient(180deg, var(--dsm-glass-olive, rgba(28, 38, 30, 0.90)), rgba(18, 22, 20, 0.96));
+  background: var(--dsm-glass-fini, none), linear-gradient(180deg, var(--dsm-glass-olive, rgba(28, 38, 30, 0.90)), rgba(18, 22, 20, 0.96));
   border: 1px solid var(--verre-bord, rgba(255, 255, 255, 0.14));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 26px 60px -28px rgba(0, 0, 0, 0.9);
-  -webkit-backdrop-filter: blur(30px) saturate(1.2); backdrop-filter: blur(30px) saturate(1.2);
+  box-shadow: var(--dsm-glass-relief, inset 0 1px 0 rgba(255, 255, 255, 0.16)), var(--dsm-glass-depth, 0 26px 60px -28px rgba(0, 0, 0, 0.9));
+  -webkit-backdrop-filter: var(--dsm-glass-olive-blur, blur(30px) saturate(1.2)); backdrop-filter: var(--dsm-glass-olive-blur, blur(30px) saturate(1.2));
   overflow: hidden;
 }
 .v-pod-tete { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
@@ -153,11 +154,11 @@ button.v-kpi { cursor: pointer; }
 /* ---------------------------------------------------------------- Carte d'alerte teintée */
 .v-alerte {
   position: relative; display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; margin: 0 0 12px; border-radius: 24px; color: var(--text, #f4f4f5);
-  background: linear-gradient(180deg, rgba(255, 64, 54, 0.14), rgba(255, 64, 54, 0.05)), var(--verre, rgba(22, 23, 24, 0.55));
-  border: 1px solid rgba(255, 64, 54, 0.3); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 24px 50px -30px rgba(0, 0, 0, 0.9);
-  -webkit-backdrop-filter: blur(28px); backdrop-filter: blur(28px);
+  background: var(--dsm-glass-fini, none), linear-gradient(180deg, rgba(255, 64, 54, 0.14), rgba(255, 64, 54, 0.05)), var(--verre, rgba(22, 23, 24, 0.55));
+  border: 1px solid rgba(255, 64, 54, 0.3); box-shadow: var(--dsm-glass-relief, inset 0 1px 0 rgba(255, 255, 255, 0.12)), var(--dsm-glass-depth, 0 24px 50px -30px rgba(0, 0, 0, 0.9));
+  -webkit-backdrop-filter: var(--dsm-glass-olive-blur, blur(28px)); backdrop-filter: var(--dsm-glass-olive-blur, blur(28px));
 }
-.v-alerte.orange { background: linear-gradient(180deg, rgba(232, 137, 58, 0.14), rgba(232, 137, 58, 0.05)), var(--verre, rgba(22, 23, 24, 0.55)); border-color: rgba(232, 137, 58, 0.32); }
+.v-alerte.orange { background: var(--dsm-glass-fini, none), linear-gradient(180deg, rgba(232, 137, 58, 0.14), rgba(232, 137, 58, 0.05)), var(--verre, rgba(22, 23, 24, 0.55)); border-color: rgba(232, 137, 58, 0.32); }
 .v-alerte-tete { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
 .v-alerte-titres { display: flex; flex-direction: column; gap: 4px; }
 .v-alerte-titres strong { font: 300 22px/1.15 var(--font-display, 'Inter', 'Helvetica Neue', system-ui, sans-serif); letter-spacing: -0.02em; }
@@ -199,7 +200,7 @@ button.v-kpi { cursor: pointer; }
 }
 .v-scene-legende { position: absolute; left: 14px; bottom: 12px; z-index: 4; font: 400 12.5px/1 var(--font-body, 'Outfit', 'Inter', system-ui, sans-serif); color: rgba(255, 255, 255, 0.85); padding: 7px 12px; border-radius: 999px; background: rgba(20, 20, 22, 0.55); border: 1px solid rgba(255, 255, 255, 0.14); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 /* Carte « Caméra de bord » : la scène dans une carte de verre, titre et adresse au-dessus, ↗ dans l'angle. */
-.v-camera { position: relative; padding: 14px 16px 12px; border-radius: 24px; margin: 0 0 12px; background: linear-gradient(180deg, var(--dsm-glass-olive, rgba(28, 38, 30, 0.68)), rgba(18, 22, 20, 0.86)); }
+.v-camera { position: relative; padding: 14px 16px 12px; border-radius: 24px; margin: 0 0 12px; background: var(--dsm-glass-fini, none), linear-gradient(180deg, var(--dsm-glass-olive, rgba(28, 38, 30, 0.68)), rgba(18, 22, 20, 0.86)); }
 .v-camera .v-scene { margin: 10px 0 0; height: 150px; border-radius: 16px; }
 .v-camera-tete { display: flex; flex-direction: column; gap: 2px; padding-inline-end: 30px; }
 .v-camera-tete strong { font: 400 17px/1.2 var(--font-body, 'Outfit', 'Inter', system-ui, sans-serif); }
@@ -208,7 +209,7 @@ button.v-kpi { cursor: pointer; }
 
 /* ---------------------------------------------------------------- Carte de verre, pilule, KPI flottant (DSM) */
 .v-glass { position: relative; padding: 16px 18px; margin: 0 0 12px; display: flex; flex-direction: column; gap: 10px; }
-.v-glass.dense { background: var(--dsm-glass-dark, rgba(18, 22, 20, 0.72)); }
+.v-glass.dense { background: var(--dsm-glass-fini, none), var(--dsm-glass-dark, rgba(18, 22, 20, 0.72)); }
 .v-glass-tete { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding-inline-end: 28px; }
 .v-glass-titres { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .v-glass-titres strong { font: 400 17px/1.2 var(--font-body, 'Outfit', 'Inter', system-ui, sans-serif); color: var(--text, #fff); }
@@ -216,15 +217,15 @@ button.v-kpi { cursor: pointer; }
 .v-glass-ouvrir { position: absolute; top: 12px; inset-inline-end: 12px; }
 .v-pilule {
   position: relative; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 9999px;
-  border: 1px solid var(--dsm-border-highlight, rgba(255, 255, 255, 0.16)); background: var(--dsm-glass-pill, rgba(20, 24, 22, 0.6)); color: var(--text, #fff);
+  border: 1px solid var(--dsm-border-highlight, rgba(255, 255, 255, 0.16)); background: var(--dsm-glass-fini, none), var(--dsm-glass-pill, rgba(20, 24, 22, 0.6)); color: var(--text, #fff);
   font: 400 14.5px/1 var(--font-body, 'Outfit', 'Inter', system-ui, sans-serif); cursor: pointer; white-space: nowrap;
   -webkit-backdrop-filter: var(--dsm-glass-pill-blur, blur(16px)); backdrop-filter: var(--dsm-glass-pill-blur, blur(16px));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14); transition: transform 0.4s cubic-bezier(0.34, 1.3, 0.64, 1), background-color 0.25s, color 0.25s;
+  box-shadow: var(--dsm-glass-reflet, inset 0 1px 0 rgba(255, 255, 255, 0.14)), 0 8px 20px -10px rgba(0, 0, 0, 0.7); transition: transform 0.4s cubic-bezier(0.34, 1.3, 0.64, 1), background-color 0.25s, color 0.25s;
 }
 .v-pilule svg { width: 18px; height: 18px; stroke-width: 1.5; }
 .v-pilule:active { transform: scale(0.95); transition-duration: 0.12s; }
-.v-pilule.on { background: #ffffff; color: #0B0C0E; border-color: #ffffff; }
+.v-pilule.on { background: var(--dsm-email, #ffffff); color: #0B0C0E; border-color: #ffffff; box-shadow: var(--dsm-email-relief, none); }
 .v-pilule-badge { position: absolute; top: -4px; inset-inline-end: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--dsm-accent-alert, #E5484D); color: #fff; font: 500 11px/20px var(--font-body, 'Outfit', 'Inter', system-ui, sans-serif); text-align: center; box-shadow: 0 0 0 4px var(--dsm-accent-alert-halo, rgba(229, 72, 77, 0.25)); }
-.v-kpi-flottant { position: relative; padding: 14px 16px 12px; margin: 0; min-width: 150px; display: flex; flex-direction: column; gap: 10px; background: linear-gradient(180deg, var(--dsm-glass-olive, rgba(28, 38, 30, 0.68)), rgba(18, 22, 20, 0.86)); }
+.v-kpi-flottant { position: relative; padding: 14px 16px 12px; margin: 0; min-width: 150px; display: flex; flex-direction: column; gap: 10px; background: var(--dsm-glass-fini, none), linear-gradient(180deg, var(--dsm-glass-olive, rgba(28, 38, 30, 0.68)), rgba(18, 22, 20, 0.86)); }
 .v-kpi-flottant .v-glass-titres strong { font-size: 15px; }
 .v-kpi-flottant-val { font-size: 40px; }

@@ -60,12 +60,13 @@
   --verre-plein: var(--dsm-glass-dark);
   --verre-pilule: var(--dsm-glass-pill);
   --verre-bord: var(--dsm-border-highlight);
-  --verre-reflet: var(--dsm-glass-reflet), inset 0 -1px 0 rgba(0, 0, 0, 0.35);
-  --verre-ombre: 0 26px 60px -28px rgba(0, 0, 0, 0.95), 0 2px 8px rgba(0, 0, 0, 0.35);
+  --verre-reflet: var(--dsm-glass-relief);
+  --verre-ombre: var(--dsm-glass-depth);
+  --verre-fini: var(--dsm-glass-fini);
   --bulle-fond: var(--dsm-glass-pill); --bulle-bord: var(--dsm-border-highlight);
-  --verre-irise: conic-gradient(from 200deg at 50% 50%,
-    rgba(255, 140, 90, 0.45), rgba(130, 200, 255, 0.38) 22%, rgba(255, 255, 255, 0.10) 40%,
-    rgba(255, 215, 140, 0.38) 60%, rgba(120, 170, 255, 0.34) 78%, rgba(255, 140, 90, 0.45));
+  /* Le liseré d'arête : éclairé côté lumière (haut gauche), dans l'ombre en bas, une pointe
+     chaude et une pointe froide aux angles (la dispersion d'un vrai bord de verre). */
+  --verre-irise: var(--dsm-glass-rim);
 }
 /* La couleur choisie reste celle du client (sélection, tracé) ; par défaut, l'orange du style. */
 :root[data-accent='vert'] {
@@ -119,8 +120,9 @@ strong, b { font-weight: 500; }
 .verre-carte, :root .sheet, :root .toast, :root .course-retour, :root .dv-offer, :root .dv-ride-sheet, :root .dv-nav-feuille, :root .cl-chat, :root .cl-ajout-arret, :root .modal {
   position: relative;
   background:
-    radial-gradient(60% 50% at 8% 100%, rgba(120, 190, 255, 0.14), transparent 70%),
-    radial-gradient(50% 45% at 100% 0%, rgba(255, 170, 110, 0.12), transparent 70%),
+    var(--verre-fini),
+    radial-gradient(60% 50% at 8% 100%, rgba(120, 190, 255, 0.08), transparent 70%),
+    radial-gradient(50% 45% at 100% 0%, rgba(255, 170, 110, 0.07), transparent 70%),
     var(--verre);
   border: 1px solid var(--verre-bord);
   box-shadow: var(--verre-reflet), var(--verre-ombre);
@@ -128,7 +130,7 @@ strong, b { font-weight: 500; }
 }
 .verre-carte { border-radius: var(--dsm-radius-card); }
 .verre-carte::before, :root .sheet::before, :root .course-retour::before, :root .dv-ride-sheet::before {
-  content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none; opacity: 0.5;
+  content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none; opacity: 0.85;
   background: var(--verre-irise);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
 }
@@ -602,3 +604,95 @@ body::before {
 }
 :root .v-accueil .v-accueil-haut, :root .v-accueil .v-accueil-bas, :root .v-accueil .v-menu-services, :root .v-accueil .v-menu-voile { z-index: 2; }
 
+
+
+/* ==========================================================================================
+   VERRE PREMIUM — relief, lumière et grain sur chaque surface de verre
+   ==========================================================================================
+   Une surface de verre se lit comme une plaque épaisse de verre fumé, pas comme un aplat :
+   - un liseré d'arête éclairé en haut à gauche (côté lumière) et dans l'ombre en bas à droite,
+     avec une pointe chaude et une pointe froide aux angles (dispersion) ;
+   - l'arête haute claire et l'arête basse sombre (épaisseur), un reflet diagonal de vitre, une
+     lumière douce qui tombe du haut, un grain très fin de verre dépoli ;
+   - une ombre portée en trois couches (contact, proche, lointaine).
+   Les disques sont des lentilles (lumière en haut, ombre en bas), les champs sont creusés dans
+   le verre, les boutons blancs sont des pastilles d'émail. Tout vient des jetons --dsm-glass-*.
+   ========================================================================================== */
+
+/* ---- Plaques épaisses : barre du bas, onglets Pro, barre de recherche, cloche, lien Pro */
+:root .nav-bas, :root .dv-tabs, :root .hub-barre, :root:not([data-theme='light']) .hub-barre, :root .hub-cloche, :root .dv-link {
+  background: var(--verre-fini), var(--verre); border-color: var(--verre-bord);
+  box-shadow: var(--verre-reflet), var(--verre-ombre);
+  -webkit-backdrop-filter: var(--verre-flou) !important; backdrop-filter: var(--verre-flou) !important;
+}
+:root .hub-barre { position: relative; }
+:root .nav-bas::before, :root .dv-tabs::before, :root .hub-barre::before {
+  content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none; opacity: 0.85;
+  background: var(--verre-irise);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+}
+:root .sheet-pied { background: var(--verre-fini), var(--verre-dense); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14); }
+:root .v-pro-course .dv-ride-sheet { background: var(--verre-fini), linear-gradient(180deg, var(--dsm-glass-olive), rgba(18, 22, 20, 0.96)); box-shadow: var(--verre-reflet), var(--verre-ombre); }
+
+/* ---- Capsules de verre : pilule de service, cloche, lieux, détails, commandes de carte, bulles, mentions */
+:root .v-pilule-service, :root .v-cloche, :root .v-lieu, :root .v-detail-bouton, :root .v-carte-commandes button,
+:root .bulle, :root .avatar, :root .topbar .avatar, :root .topbar button.avatar, :root .carte-gps, :root .v-suivi .carte-ponts,
+:root .v-accueil .carte-reelle .maplibregl-ctrl-attrib, :root .v-suivi .carte-reelle .maplibregl-ctrl-attrib, :root .v-pro-accueil .carte-reelle .maplibregl-ctrl-attrib {
+  background: var(--verre-fini), var(--verre-pilule); border-color: var(--verre-bord);
+  box-shadow: var(--dsm-glass-reflet), 0 8px 20px -10px rgba(0, 0, 0, 0.7);
+  -webkit-backdrop-filter: var(--dsm-glass-pill-blur) !important; backdrop-filter: var(--dsm-glass-pill-blur) !important;
+}
+:root .avatar:has(.profil-avatar), :root .avatar:has(.objet) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+/* Le liseré d'arête aussi sur les capsules posées dans un flux (jamais sur celles qui sont positionnées à part). */
+:root .v-pilule-service, :root .v-lieu, :root .v-detail-bouton, :root .v-carte-commandes button { position: relative; }
+:root .v-pilule-service::before, :root .v-cloche::before, :root .v-lieu::before, :root .v-detail-bouton::before, :root .v-carte-commandes button::before {
+  content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none; opacity: 0.8;
+  background: var(--verre-irise);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+}
+
+/* ---- Panneaux : fiches, gammes, options, listes, groupes du compte, héros et bouton En ligne d'ORION Pro */
+:root .card, :root .veh, :root .opt, :root .plan-card, :root .palier, :root .compte-carte, :root .perk, :root .svc-card, :root .dv-stat, :root .dv-go-card, :root .dv-item, :root .dv-banner,
+:root .cl-arrivee, :root .cl-info, :root .cl-arret-cours, :root .cl-arret-liste, :root .route-option, :root .menu-groupe, :root .list-row.list-btn, :root .hub-body .list-row.list-btn, :root .dv-hero, :root .dv-go {
+  background: var(--verre-fini), var(--verre-plein); border-color: var(--verre-bord);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), inset 0 -1px 0 rgba(0, 0, 0, 0.35), 0 14px 30px -20px rgba(0, 0, 0, 0.75);
+}
+:root .v-pro-accueil .dv-go-card, :root .v-pro-accueil .dv-hero, :root .v-pro-accueil .card, :root .v-pro-accueil .dv-stat, :root .v-pro-accueil .dv-banner, :root .v-pro-accueil .dv-item {
+  background: var(--verre-fini), var(--verre); box-shadow: var(--verre-reflet), var(--verre-ombre);
+}
+:root .veh.active, :root .opt.active, :root .sans-couleur .opt.active, :root .plan-card.actif, :root .palier.actif, :root .route-option.active {
+  background: var(--verre-fini), rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), inset 0 -1px 0 rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.22), 0 14px 30px -20px rgba(0, 0, 0, 0.75);
+}
+:root .sheet .list-row.list-btn { background: none; box-shadow: none; }
+
+/* ---- Tuiles d'accueil (style classique) : verre fumé, lumière du haut */
+.tuile-fond, :root .tuile-fond, :root:not([data-theme='light']) .tuile-fond, .tuile.ronde .tuile-fond, :root:not([data-theme='light']) .tuile.ronde .tuile-fond {
+  background: var(--verre-fini), linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.02) 60%), var(--verre-plein);
+  border: 1px solid var(--verre-bord);
+  box-shadow: var(--dsm-glass-relief), 0 22px 36px -24px rgba(0, 0, 0, 0.95);
+}
+
+/* ---- Disques-lentilles : services de l'accueil, onglets, boutons ronds, icônes, « Plus tard » */
+.v-service-disque, .v-recherche-rond, :root .nav-onglet, :root .dv-tab, :root .objet-ios, :root .list-ico, :root .menu-ico, :root .dv-item-ico, :root .dv-banner-ico, :root .svc-mini-illus,
+:root .menu-bulle > span, :root .sans-couleur .menu-bulle > span, :root .hub-tard, :root:not([data-theme='light']) .hub-tard, :root .dv-go-knob, :root .v-menu-services button.on {
+  background: var(--dsm-glass-lens), rgba(255, 255, 255, 0.07);
+  box-shadow: var(--dsm-glass-lens-relief);
+}
+:root .v-service-disque { border-color: rgba(255, 255, 255, 0.18); }
+
+/* ---- Pastilles d'émail : ce qui est blanc (onglet ouvert, bouton principal, capsule choisie) */
+:root .nav-onglet.actif, :root:not([data-theme='light']) .nav-onglet.actif, :root .dv-tabs .dv-tab.on, :root:not([data-theme='light']) .dv-tabs .dv-tab.on,
+:root .v-recherche-rond.plein, :root .chip.active, :root .sans-couleur .chip.active, :root .dv-seg button.on,
+:root .btn-primary, :root .sans-couleur .btn-primary, :root .cl-principal, :root .cl-envoyer, :root .dv-go.on {
+  background: var(--dsm-email); color: #0b0b0c; border-color: #ffffff; box-shadow: var(--dsm-email-relief);
+}
+:root .btn-primary:disabled, :root .btn-primary[disabled] { box-shadow: none; }
+
+/* ---- Champs creusés dans le verre : recherche de l'accueil, saisies, code */
+:root .v-recherche-champ, :root .field, :root .dv-input, :root .otp-box, :root .cl-saisie input, :root .sup-input input, :root .adm-input, :root .otp-dev {
+  background: var(--dsm-glass-creux); border-color: rgba(255, 255, 255, 0.10); box-shadow: var(--dsm-glass-creux-relief);
+}
+:root .field:focus-within, :root .sans-couleur .field:focus-within, :root .dv-input:focus, :root .otp-box.actif {
+  background: rgba(0, 0, 0, 0.30); border-color: rgba(255, 255, 255, 0.42); box-shadow: var(--dsm-glass-creux-relief), 0 0 0 3px rgba(255, 255, 255, 0.06);
+}
