@@ -41,8 +41,9 @@ export function distanceVol(a: Pt, b: Pt): number {
 
 /** Barème des courses (DEFAULT_PRICING du serveur). */
 export const BAREME = {
-  // Grille ORION, 20 % sous le prix de base de Yango (relevés des 23/11 et 02/12/2026) : voir DEFAULT_PRICING du serveur.
-  baseFare: 460, perKm: 85, perMinute: 12.5, minFare: 700, avgSpeedKmh: 24,
+  // Grille 2.8.1 : 20 % sous Yango à tout moment, le temps facturé étant la durée réelle avec
+  // trafic (relevés des 23/11, 02/12 et 03/12/2026 en pointe) : voir DEFAULT_PRICING du serveur.
+  baseFare: 450, perKm: 43, perMinute: 34.5, minFare: 700, avgSpeedKmh: 24,
   tvaRate: 0.05, feeRate: 0.1, insuranceRate: 0.04, trafficWeight: 0.6, stopFee: 250,
   bodySurcharge: { berline: 1, suv: 1.08 } as Record<string, number>,
   /** Majoration de chaque gamme par rapport à l'Argent, en pour cent du prix de la course. */
@@ -334,20 +335,23 @@ export function prixCourse(d: {
   const trafic = d.reel ? d.reel.trafic : traficTrajetCalcule!;
   const regles = reglesTrajet(d.origin, d.destination);
   const km = d.distanceMeters / 1000;
-  // Temps facturé à vitesse libre : les embouteillages ne sont pas facturés à la minute.
-  // (Test temps réel : le temps prévu avec le trafic du moment.)
-  const minutes = d.reel ? d.reel.durationSeconds / 60 : (km / s.avgSpeedKmh) * 60;
+  // Temps facturé : la durée réelle avec le trafic du moment, comme le serveur (et comme Yango) :
+  // celle que Google a mesurée sur l'itinéraire choisi (entre la moitié et quatre fois la durée
+  // libre), sinon la durée libre × facteur de trafic de l'heure.
+  const minutesLibres = (km / s.avgSpeedKmh) * 60;
+  const mesure = d.mesureTrafic;
+  const minutes = d.reel ? d.reel.durationSeconds / 60
+    : mesure && mesure.avecTraficS > 0 && mesure.sansTraficS > 60 ? Math.min(minutesLibres * 4, Math.max(minutesLibres * 0.5, mesure.avecTraficS / 60))
+    : minutesLibres * trafic.factor;
   const arrets = d.stops?.length ?? 0;
 
   const base = s.baseFare * m * carrosserie;
   const distance = km * s.perKm * m * carrosserie;
   const temps = minutes * s.perMinute * m * carrosserie;
   const coutArrets = arrets * s.stopFee * m;
-  // Trafic sur l'itinéraire : son pourcentage (tronçons denses ou bouchés, bouchons traversés).
-  // Plafonné comme sur le serveur (plafondMajorationsPct) : la course reste sous le prix de base de Yango.
-  const coefTrafic = Math.min(traficTrajetCalcule ? 1 + traficTrajetCalcule.detail.pct / 100 : 1 + (trafic.factor - 1) * s.trafficWeight, 1 + s.plafondMajorationsPct / 100);
+  // Le trafic est déjà dans le temps facturé : aucun coefficient en plus (comme le serveur).
   const coutApprocheHt = d.reel?.approche?.cout ?? 0;
-  const auCompteur = (base + distance + temps + coutArrets) * coefTrafic * Math.max(0.1, regles.zoneFactor) + regles.pickupFee + coutApprocheHt;
+  const auCompteur = (base + distance + temps + coutArrets) * Math.max(0.1, regles.zoneFactor) + regles.pickupFee + coutApprocheHt;
   const brut = (regles.flatAmount && regles.flatAmount > 0 ? regles.flatAmount : auCompteur) + regles.extraFee;
   const plancher = Math.max(brut, s.minFare * m, regles.premiumFloor ?? 0);
 
@@ -366,7 +370,7 @@ export function prixCourse(d: {
     zone: regles.zone?.name, zoneFactor: regles.zoneFactor, pickupFee: regles.pickupFee,
     breakdown: {
       base: Math.round(base + coutArrets), distance: Math.round(distance), time: Math.round(temps), surge: 1,
-      majorationPct: Math.round((coefTrafic - 1) * 100),
+      majorationPct: 0,
       traffic: 0, discount: 0, subtotal: Math.round(subtotal),
       tva: Math.round(subtotal * s.tvaRate), fee: Math.round(subtotal * s.feeRate),
       insurance: d.insurance ? Math.round(subtotal * s.insuranceRate) : 0,

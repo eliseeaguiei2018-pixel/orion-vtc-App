@@ -125,17 +125,21 @@ utilisateur à désinstaller puis réinstaller. Elle n'est jamais dans le dépô
 Play Store, créer une vraie clé de publication (Play App Signing) ; les testeurs actuels
 devront réinstaller une fois.
 
-### 4.4 Prix : 20 % sous Yango, majorations plafonnées
+### 4.4 Prix : 20 % sous Yango à tout moment
 La grille par défaut (`DEFAULT_PRICING`, `backend/src/modules/services/ride/pricing.ts`) est
-calée **20 % sous le prix de base de Yango** (relevés des 23/11 et 02/12/2026) : 460 F +
-85 F/km + 12,5 F/min hors taxes, minimum 700 F ; TVA 5 % et frais 10 % compris dans le prix
-affiché ; Or + 5 %, Diamant + 15 %. Deux majorations « du moment » s'ajoutent et se
-multiplient : le trafic de l'itinéraire aux heures de pointe et la demande supérieure à
-l'offre (surge, plafonné ×1,3). Depuis la 2.8.0 leur produit est **plafonné**
-(`plafondMajorationsPct`, 15 % par défaut, console › Tarification) : une course reste sous
-le prix de base de Yango même en pointe et quand les chauffeurs manquent. Les devis
-anonymes d'un même quartier comptent pour une seule demande : comparer les prix ne fait
-pas monter le sien. L'application cliente recopie ces règles (`frontend/src/tarifServeur.ts`) ;
+calée **20 % sous Yango Éco**, en pointe comme aux heures calmes : 450 F + 43 F/km +
+34,5 F/min hors taxes, minimum 700 F ; TVA 5 % et frais 10 % compris dans le prix affiché ;
+Or + 5 %, Diamant + 15 %. Le temps facturé est la **durée réelle du trajet avec le trafic**
+(comme chez Yango) : celle que Google mesure sur l'itinéraire choisi quand l'app la fournit,
+sinon la durée libre × facteur de l'heure (1 / 1,15 / 1,35). Calage sur quatre relevés Yango :
+23/11 (5 km fluide, 1 500 F), 02/12 (22,2 km en 52 min, 4 800 F), 03/12 07 h 06 en pointe
+(MACA → rue D35 Riviera, 16 km en 1 h 13, 5 500 F ; MACA → aéroport, 28 km en 1 h 30,
+6 700 F) : Yango ≈ 700 F + 62 F/km + 49 F/min à ± 7 %. La majoration de demande (surge,
+×1,3 au plus) est **plafonnée** (`plafondMajorationsPct`, 15 % par défaut, console ›
+Tarification). Les devis anonymes d'un même quartier comptent pour une seule demande :
+comparer les prix ne fait pas monter le sien. Au démarrage, une grille enregistrée avec
+l'ancien modèle (460/85/12,5 sur la durée libre) passe automatiquement à la nouvelle.
+L'application cliente recopie ces règles (`frontend/src/tarifServeur.ts`) ;
 `backend/tests/prix-yango.test.ts` et `prix-application.test.ts` les vérifient.
 
 ### 4.5 iOS

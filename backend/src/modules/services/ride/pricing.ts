@@ -138,8 +138,20 @@ export interface ApprocheTarif {
  * Le tout se règle depuis la console (Tarification, Mon poste du PDG) : effet immédiat sur
  * toutes les apps.
  */
+/**
+ * GRILLE 2.8.1 — 20 % SOUS YANGO, à tout moment de la journée.
+ * Le temps facturé est la DURÉE RÉELLE du trajet avec le trafic du moment (comme chez Yango),
+ * pas la durée à vitesse libre : c'est ce qui fait que l'écart reste de 20 % en pointe comme
+ * aux heures calmes. Calée sur quatre relevés de l'application Yango (Éco) qui se recoupent :
+ *  - 23/11, Bonoumin → Riviera Golf, 5 km fluide : 1 500 F ;
+ *  - 02/12 10 h 20, Riviera → aéroport, 22,2 km en 52 min : 4 800 F ;
+ *  - 03/12 07 h 06 (pointe du matin), MACA Yopougon → rue D35 Riviera, 16 km en 1 h 13 : 5 500 F ;
+ *  - 03/12 07 h 06, MACA Yopougon → aéroport T1, 28 km en 1 h 30 : 6 700 F.
+ * Yango ≈ 700 F + 62 F/km + 49 F/min (à ± 7 % sur les quatre) ; ORION hors taxes = 0,8 / 1,15 de
+ * cela, prise en charge légèrement baissée pour les petits trajets : 450 F + 43 F/km + 34,5 F/min.
+ */
 export const DEFAULT_PRICING: PricingSettings = {
-  baseFare: 460, perKm: 85, perMinute: 12.5, minFare: 700, avgSpeedKmh: 24,
+  baseFare: 450, perKm: 43, perMinute: 34.5, minFare: 700, avgSpeedKmh: 24,
   tvaRate: TVA_RATE, feeRate: APP_FEE_RATE, insuranceRate: INSURANCE_RATE, trafficWeight: 0.6, stopFee: 250,
   multipliers: { argent: FLEET.argent.multiplier, or: FLEET.or.multiplier, diamant: FLEET.diamant.multiplier },
   majorationsPct: { argent: FLEET.argent.majorationPct, or: FLEET.or.majorationPct, diamant: FLEET.diamant.majorationPct },
@@ -356,11 +368,17 @@ export function estimatePrice(req: EstimateRequest, ctx: PricingContext = {}): P
   const stops = req.stops ?? [];
   const distanceMeters = distanceFacturee(req.origin, req.destination, stops, ctx.routeMeters);
   const distanceKm = distanceMeters / 1000;
-  // ETA affichée : le trafic allonge la durée réelle (info au client, sans surfacturation).
-  const etaSeconds = Math.round((distanceKm / tariff.avgSpeedKmh) * 3600 * trafficFactor);
-  // Temps FACTURÉ : calculé à vitesse libre → on NE facture PAS le temps passé dans les
-  // embouteillages. Le trafic n'agit que via un léger facteur intégré au prix fixe.
-  const minutes = (distanceKm / tariff.avgSpeedKmh) * 60;
+  // Temps FACTURÉ : la durée réelle du trajet avec le trafic du moment, comme chez Yango —
+  // celle que Google a mesurée sur l'itinéraire choisi quand l'app la fournit (entre la moitié
+  // et quatre fois la durée libre, garde-fou), sinon la durée libre × facteur de trafic de
+  // l'heure. C'est ce qui garde l'écart de 20 % sous Yango en pointe comme aux heures calmes.
+  const minutesLibres = (distanceKm / tariff.avgSpeedKmh) * 60;
+  const mesure = req.mesureTrafic;
+  const minutes = mesure && mesure.avecTraficS > 0 && mesure.sansTraficS > 60
+    ? Math.min(minutesLibres * 4, Math.max(minutesLibres * 0.5, mesure.avecTraficS / 60))
+    : minutesLibres * trafficFactor;
+  // ETA affichée : la même durée.
+  const etaSeconds = Math.round(minutes * 60);
 
   const base = tariff.baseFare * bodyFactor;
   const distanceCost = distanceKm * tariff.perKm * bodyFactor;
@@ -368,9 +386,8 @@ export function estimatePrice(req: EstimateRequest, ctx: PricingContext = {}): P
   // Chaque arrêt intermédiaire ajoute un forfait d'attente.
   const stopsCost = stops.length * s.stopFee * (s.multipliers[category] ?? 1);
 
-  // Trafic intégré dans le prix — PAS de ligne « supplément » séparée. Calculé sur tout
-  // l'itinéraire (tronçons denses ou embouteillés, bouchons traversés) quand il est fourni.
-  const trafficMult = ctx.trafic ? 1 + Math.max(0, ctx.trafic.pct) / 100 : 1 + (trafficFactor - 1) * s.trafficWeight;
+  // Le trafic est déjà dans le temps facturé : aucun coefficient en plus (ctx.trafic ne sert
+  // qu'à l'affichage — niveau, période, bouchons).
   // Facteur de zone (commune de départ) intégré au prix fixe — levier ops par quartier.
   const zoneFactor = Math.max(0.1, ctx.zoneFactor ?? 1);
   // Surge encadré (demande > offre) — appliqué AVANT le verrouillage : le devis
@@ -384,9 +401,9 @@ export function estimatePrice(req: EstimateRequest, ctx: PricingContext = {}): P
   // le surge/zone et les suppléments intégrés au prix fixe garanti.
   // Approche du chauffeur le plus proche : offerte jusqu'au seuil, puis au km et à la minute.
   const approche = coutApproche(ctx.approche, s);
-  // Majorations du moment (trafic × demande) PLAFONNÉES : la grille est 20 % sous Yango, le
-  // plafond (15 % par défaut, réglable par la direction) garde la course sous son prix de base.
-  const majoration = Math.min(trafficMult * surge, plafondMajorations(s));
+  // Majoration de demande PLAFONNÉE (15 % par défaut, réglable par la direction) : la grille est
+  // 20 % sous Yango, le plafond garde la course nettement dessous même quand les chauffeurs manquent.
+  const majoration = Math.min(surge, plafondMajorations(s));
   const metered = (base + distanceCost + timeCost + stopsCost) * majoration * zoneFactor + pickupFee + approche;
   const raw = (ctx.flatAmount && ctx.flatAmount > 0 ? ctx.flatAmount * Math.min(surge, plafondMajorations(s)) : metered) + extraFee;
   // Prix plancher : minFare, ou plancher premium majoré du secteur s'il est plus élevé.
@@ -428,7 +445,7 @@ export function estimatePrice(req: EstimateRequest, ctx: PricingContext = {}): P
       distance: Math.round(distanceCost),
       time: Math.round(timeCost),
       surge,
-      // Majoration totale réellement appliquée (trafic × demande, après plafond), en pour cent.
+      // Majoration de demande réellement appliquée (après plafond), en pour cent.
       majorationPct: Math.round((majoration - 1) * 100),
       traffic: 0, // trafic intégré au prix fixe (aucune surfacturation séparée)
       discount: Math.round(discount),

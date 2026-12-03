@@ -21,14 +21,14 @@ const ZONE_INDUSTRIELLE_YOPOUGON = { lat: 5.37, lng: -4.08 };
 type Gamme = 'argent' | 'or' | 'diamant';
 const ecart = (orion: number, yango: number) => 1 - orion / yango;
 
-test('relevé du 02/12 (Riviera → aéroport, 22,2 km, +10 % trafic) : Argent 20 % sous Yango Éco, Or et Diamant sous Confort et Confort+', () => {
+test('relevé du 02/12 (Riviera → aéroport, 22,2 km en 52 min) : Argent 20 % sous Yango Éco, Or et Diamant sous Confort et Confort+', () => {
   const YANGO = { eco: 4800, confort: 5700, confortPlus: 6600 };
   const prix = (g: Gamme) => estimatePrice(
-    { origin: RIVIERA, destination: AEROPORT, category: g, itineraire: 'normal' },
+    { origin: RIVIERA, destination: AEROPORT, category: g, itineraire: 'normal', mesureTrafic: { avecTraficS: 52 * 60, sansTraficS: 47 * 60 } },
     { settings: DEFAULT_PRICING, routeMeters: 22_200, trafic: { pct: 10, periode: 'journee', partDense: 1, partBouchon: 0, bouchons: [], source: 'mesure' } },
   ).amount;
-  assert.equal(prix('argent'), 3850);
-  assert.ok(Math.abs(ecart(prix('argent'), YANGO.eco) - 0.2) <= 0.03, `Argent ${prix('argent')} F pour ${YANGO.eco} F chez Yango`);
+  assert.equal(prix('argent'), 3700);
+  assert.ok(Math.abs(ecart(prix('argent'), YANGO.eco) - 0.2) <= 0.05, `Argent ${prix('argent')} F pour ${YANGO.eco} F chez Yango`);
   assert.ok(prix('or') <= YANGO.confort * 0.8, `Or ${prix('or')} F pour ${YANGO.confort} F`);
   assert.ok(prix('diamant') <= YANGO.confortPlus * 0.8, `Diamant ${prix('diamant')} F pour ${YANGO.confortPlus} F`);
   // Grille entre gammes : Or ≈ Argent + 5 %, Diamant ≈ Argent + 15 % (arrondis à 50 F).
@@ -39,8 +39,40 @@ test('relevé du 02/12 (Riviera → aéroport, 22,2 km, +10 % trafic) : Argent 2
 test('relevé du 23/11 (Bonoumin → Riviera Golf, 5 km, fluide) : Argent 20 % sous Yango Éco', () => {
   const YANGO_ECO = 1500;
   const argent = estimatePrice({ origin: BONOUMIN, destination: RIVIERA_GOLF, category: 'argent' }, { settings: DEFAULT_PRICING, routeMeters: 5000, trafficFactor: 1 }).amount;
-  assert.equal(argent, 1200);
-  assert.ok(Math.abs(ecart(argent, YANGO_ECO) - 0.2) <= 0.03, `Argent ${argent} F pour ${YANGO_ECO} F chez Yango`);
+  assert.equal(argent, 1250);
+  assert.ok(Math.abs(ecart(argent, YANGO_ECO) - 0.2) <= 0.05, `Argent ${argent} F pour ${YANGO_ECO} F chez Yango`);
+});
+
+/**
+ * Relevés du 03/12/2026 à 07 h 06, POINTE DU MATIN, depuis la Maison d'arrêt et de correction
+ * d'Abidjan (Yopougon, zone industrielle), via les routes à péage : c'est là que l'ancienne
+ * grille (temps facturé à vitesse libre) laissait ORION 35 % sous Yango, puis le surge la
+ * faisait passer au-dessus. Le temps facturé est maintenant la durée réelle avec trafic.
+ */
+const MACA = { lat: 5.39044, lng: -4.07622 };
+const RUE_D35 = { lat: 5.333, lng: -3.9793 };
+test('relevé du 03/12 en pointe (MACA → rue D35 Riviera, 16 km en 1 h 13) : 20 % sous Yango Éco 5 500 F', () => {
+  const YANGO = { eco: 5500, confort: 6100, confortPlus: 7800 };
+  const prix = (g: Gamme) => estimatePrice(
+    { origin: MACA, destination: RUE_D35, category: g, itineraire: 'peage', mesureTrafic: { avecTraficS: 73 * 60, sansTraficS: 44 * 60 } },
+    { settings: DEFAULT_PRICING, routeMeters: 16_233, trafficFactor: 1.35 },
+  ).amount;
+  assert.ok(Math.abs(ecart(prix('argent'), YANGO.eco) - 0.2) <= 0.05, `Argent ${prix('argent')} F pour ${YANGO.eco} F chez Yango`);
+  assert.ok(prix('or') <= YANGO.confort * 0.85 && prix('diamant') <= YANGO.confortPlus * 0.85, `Or ${prix('or')} / Diamant ${prix('diamant')}`);
+});
+test('relevé du 03/12 en pointe (MACA → aéroport T1, 28 km en 1 h 30) : 20 % sous Yango Éco 6 700 F', () => {
+  const YANGO = { eco: 6700, confort: 7600, confortPlus: 9100 };
+  const prix = (g: Gamme) => estimatePrice(
+    { origin: MACA, destination: AEROPORT, category: g, itineraire: 'peage', mesureTrafic: { avecTraficS: 90 * 60, sansTraficS: 77 * 60 } },
+    { settings: DEFAULT_PRICING, routeMeters: 28_227, trafficFactor: 1.35 },
+  ).amount;
+  assert.ok(Math.abs(ecart(prix('argent'), YANGO.eco) - 0.2) <= 0.05, `Argent ${prix('argent')} F pour ${YANGO.eco} F chez Yango`);
+  assert.ok(prix('or') <= YANGO.confort * 0.85 && prix('diamant') <= YANGO.confortPlus * 0.85, `Or ${prix('or')} / Diamant ${prix('diamant')}`);
+});
+test('sans durée mesurée, la durée libre suit le facteur de trafic de l’heure : plus cher en pointe, jamais au-dessus de Yango', () => {
+  const calme = estimatePrice({ origin: MACA, destination: AEROPORT, category: 'argent' }, { settings: DEFAULT_PRICING, routeMeters: 28_227, trafficFactor: 1 }).amount;
+  const pointe = estimatePrice({ origin: MACA, destination: AEROPORT, category: 'argent' }, { settings: DEFAULT_PRICING, routeMeters: 28_227, trafficFactor: 1.35 }).amount;
+  assert.ok(pointe > calme && pointe < 6700, `calme ${calme} F, pointe ${pointe} F`);
 });
 
 test('relevé du 29/11 pris pendant une hausse Yango (19 km : 5 500 F) : ORION reste nettement dessous, sans dépasser la moitié', () => {
@@ -78,7 +110,7 @@ test('en pointe et quand les chauffeurs manquent, la majoration totale est plafo
   const YANGO_ECO = 4800; // Riviera → aéroport, 22,2 km, prix de base relevé le 02/12
   const devis = (surgeMultiplier: number, pct: number) => estimatePrice(
     { origin: RIVIERA, destination: AEROPORT, category: 'argent', itineraire: 'normal' },
-    { settings: DEFAULT_PRICING, routeMeters: 22_200, surgeMultiplier, trafic: { pct, periode: 'pointe', partDense: 0.5, partBouchon: 0.5, bouchons: [], source: 'estimation' } },
+    { settings: DEFAULT_PRICING, routeMeters: 22_200, surgeMultiplier, trafic: { pct, periode: 'pointe', partDense: 0.5, partBouchon: 0.5, bouchons: [], source: 'itineraire' } },
   );
   const calme = devis(1, 0);
   // Soir de pointe (+24 % de trafic) ET demande supérieure à l'offre (×1,3) : sans plafond, +61 %.
@@ -89,9 +121,9 @@ test('en pointe et quand les chauffeurs manquent, la majoration totale est plafo
   assert.ok(pointe.amount < YANGO_ECO, `${pointe.amount} F reste sous le prix de base Yango (${YANGO_ECO} F)`);
   // Le plafond est un réglage de la direction : à 0, aucune majoration du moment ; à 100, tout passe.
   const sansMajoration = estimatePrice({ origin: RIVIERA, destination: AEROPORT, category: 'argent', itineraire: 'normal' },
-    { settings: { ...DEFAULT_PRICING, plafondMajorationsPct: 0 }, routeMeters: 22_200, surgeMultiplier: 1.3, trafic: { pct: 24, periode: 'pointe', partDense: 0.5, partBouchon: 0.5, bouchons: [], source: 'estimation' } });
+    { settings: { ...DEFAULT_PRICING, plafondMajorationsPct: 0 }, routeMeters: 22_200, surgeMultiplier: 1.3, trafic: { pct: 24, periode: 'pointe', partDense: 0.5, partBouchon: 0.5, bouchons: [], source: 'itineraire' } });
   assert.equal(sansMajoration.amount, calme.amount);
   const toutPasse = estimatePrice({ origin: RIVIERA, destination: AEROPORT, category: 'argent', itineraire: 'normal' },
-    { settings: { ...DEFAULT_PRICING, plafondMajorationsPct: 100 }, routeMeters: 22_200, surgeMultiplier: 1.3, trafic: { pct: 24, periode: 'pointe', partDense: 0.5, partBouchon: 0.5, bouchons: [], source: 'estimation' } });
-  assert.equal(toutPasse.breakdown.majorationPct, 61);
+    { settings: { ...DEFAULT_PRICING, plafondMajorationsPct: 100 }, routeMeters: 22_200, surgeMultiplier: 1.3, trafic: { pct: 24, periode: 'pointe', partDense: 0.5, partBouchon: 0.5, bouchons: [], source: 'itineraire' } });
+  assert.equal(toutPasse.breakdown.majorationPct, 30);
 });

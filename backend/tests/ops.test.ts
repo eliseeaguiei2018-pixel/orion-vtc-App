@@ -212,7 +212,7 @@ test('dispatch avancé : filtre ETA, cascade (bornes 10–15 s), surge plafonné
 
   // Surge désactivé depuis la console → retour à 1 immédiatement.
   await app.inject({ method: 'PUT', url: '/admin/dispatch', headers: AUTH, payload: { surgeEnabled: false } });
-  const calm = await est();
+  const calm = await est(6);
   assert.equal(calm.json().quote.breakdown.surge, 1);
   assert.ok(calm.json().quote.amount < surged.amount, 'le prix retombe sans surge');
 });

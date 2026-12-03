@@ -292,6 +292,12 @@ export class SettingsService {
     // Approche enregistrée avant la vitesse réglable : la vitesse de référence (40 km/h).
     if (!Number.isFinite(this.pricing.approche.vitesseKmh)) this.pricing.approche = { ...this.pricing.approche, vitesseKmh: DEFAULT_PRICING.approche.vitesseKmh };
     if (!Number.isFinite(this.pricing.ajustementPct)) this.pricing.ajustementPct = 0;
+    // Grille 2.8.1 : le temps facturé devient la durée réelle avec trafic ; la grille enregistrée
+    // avec l'ancien modèle (460 F + 85 F/km + 12,5 F/min sur la durée libre) passe à la nouvelle.
+    if (this.pricing.baseFare === 460 && this.pricing.perKm === 85 && this.pricing.perMinute === 12.5) {
+      this.pricing = { ...this.pricing, baseFare: DEFAULT_PRICING.baseFare, perKm: DEFAULT_PRICING.perKm, perMinute: DEFAULT_PRICING.perMinute };
+      this.repo?.put({ id: PRICING_ID, ...this.pricing });
+    }
     // Tarifs enregistrés avant le plafond des majorations : 15 % (course sous le prix de base de Yango).
     if (!Number.isFinite(this.pricing.plafondMajorationsPct)) this.pricing.plafondMajorationsPct = DEFAULT_PRICING.plafondMajorationsPct;
     // Tarifs enregistrés avant le trafic sur l'itinéraire : règles par défaut (pointes d'Abidjan).
