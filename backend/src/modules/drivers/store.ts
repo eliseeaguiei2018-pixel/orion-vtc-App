@@ -155,6 +155,8 @@ export class DriverStore {
   private readonly parTelephone = new Map<string, string>();
   /** Dernier signe de vie (position reçue, ms) — mémoire seule, jamais persisté. */
   private readonly vuLe = new Map<string, number>();
+  /** Précision (m) et heure de la dernière position retenue : un point grossier n'écrase pas un bon point récent. */
+  private readonly precisionVue = new Map<string, { t: number; precision: number }>();
   /** Notifié à chaque changement de fiche (app chauffeur synchronisée en direct). */
   private changeHandler?: (driver: Driver) => void;
 
@@ -328,9 +330,19 @@ export class DriverStore {
   }
 
   /** Rafraîchit la position (heartbeat) — renouvelle le TTL de présence. */
-  async updateLocation(id: string, pos: LatLng): Promise<void> {
+  /**
+   * Nouvelle position du chauffeur. `precision` (m) vient de la télémétrie de l'app : un point
+   * grossier (antennes, > 1 500 m) n'écrase pas une position précise (≤ 300 m) reçue il y a moins
+   * de 10 min — sinon les clients verraient le chauffeur à des kilomètres de là. Renvoie false
+   * quand le point est ignoré.
+   */
+  async updateLocation(id: string, pos: LatLng, precision?: number): Promise<boolean> {
     const d = this.drivers.get(id);
-    if (!d || d.availability === 'offline') return;
+    if (!d || d.availability === 'offline') return false;
+    const vue = this.precisionVue.get(id);
+    if (precision !== undefined && precision > 1500 && vue && vue.precision <= 300 && Date.now() - vue.t < 600_000) return false;
+    if (precision !== undefined && Number.isFinite(precision)) this.precisionVue.set(id, { t: Date.now(), precision });
+    else if (vue) this.precisionVue.delete(id);
     const vu = this.vuLe.get(id);
     this.vuLe.set(id, Date.now());
     // Retour après un long silence (réseau coupé) : le temps muet n'est pas compté en service.
@@ -339,6 +351,7 @@ export class DriverStore {
       d.enServiceDepuis = Date.now();
     }
     await this.geo.upsert({ id, lat: pos.lat, lng: pos.lng, meta: { category: d.category, categories: gammesServies(d) } });
+    return true;
   }
 
   setAvailability(id: string, availability: Availability): void {

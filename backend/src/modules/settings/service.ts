@@ -294,10 +294,20 @@ export class SettingsService {
     if (!Number.isFinite(this.pricing.ajustementPct)) this.pricing.ajustementPct = 0;
     // Grille 2.8.1 : le temps facturé devient la durée réelle avec trafic ; la grille enregistrée
     // avec l'ancien modèle (460 F + 85 F/km + 12,5 F/min sur la durée libre) passe à la nouvelle.
-    if (this.pricing.baseFare === 460 && this.pricing.perKm === 85 && this.pricing.perMinute === 12.5) {
-      this.pricing = { ...this.pricing, baseFare: DEFAULT_PRICING.baseFare, perKm: DEFAULT_PRICING.perKm, perMinute: DEFAULT_PRICING.perMinute };
+    // Grille 2.8.4 : deux paliers au kilomètre. Les grilles enregistrées avec les deux modèles
+    // linéaires précédents (460/85/12,5 puis 450/43/34,5) passent à la nouvelle.
+    const ancienne = (this.pricing.baseFare === 460 && this.pricing.perKm === 85 && this.pricing.perMinute === 12.5)
+      || (this.pricing.baseFare === 450 && this.pricing.perKm === 43 && this.pricing.perMinute === 34.5);
+    if (ancienne) {
+      this.pricing = {
+        ...this.pricing, baseFare: DEFAULT_PRICING.baseFare, perKm: DEFAULT_PRICING.perKm, perMinute: DEFAULT_PRICING.perMinute,
+        perKmAuDela: DEFAULT_PRICING.perKmAuDela, seuilKm: DEFAULT_PRICING.seuilKm,
+      };
       this.repo?.put({ id: PRICING_ID, ...this.pricing });
     }
+    // Grille réglée en console avant les paliers : elle reste linéaire (second palier = premier).
+    if (!Number.isFinite(this.pricing.seuilKm)) this.pricing.seuilKm = DEFAULT_PRICING.seuilKm;
+    if (!Number.isFinite(this.pricing.perKmAuDela)) this.pricing.perKmAuDela = this.pricing.perKm;
     // Tarifs enregistrés avant le plafond des majorations : 15 % (course sous le prix de base de Yango).
     if (!Number.isFinite(this.pricing.plafondMajorationsPct)) this.pricing.plafondMajorationsPct = DEFAULT_PRICING.plafondMajorationsPct;
     // Tarifs enregistrés avant le trafic sur l'itinéraire : règles par défaut (pointes d'Abidjan).

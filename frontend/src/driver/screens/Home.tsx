@@ -169,6 +169,12 @@ export function Home({ app, unread, openNotices, onTab, onNaviguer }: ScreenProp
           {gpsNatif() && <> <button type="button" className="dv-link" onClick={ouvrirReglagesPosition}>{tr('Ouvrir les réglages')}</button></>}
         </Banner>
       )}
+      {app.gps === 'real' && app.gpsPrecision !== null && app.gpsPrecision > 500 && (
+        // Point des antennes plutôt que du GPS : le serveur ne le retient pas, les clients verraient le chauffeur ailleurs.
+        <Banner tone="warn" icon={<IconPin size={18} />} title={tr('Position imprécise')}>
+          {tr('Le téléphone ne donne qu’une position approximative')} (± {Math.round(app.gpsPrecision)} m). {tr('Sortez à l’air libre et activez la localisation haute précision : sinon les clients vous verraient au mauvais endroit.')}
+        </Banner>
+      )}
       <AutorisationsCourses />
       <Alerts app={app} onFixDossier={() => onTab('profile')} />
       {livreur && <KitLivreur />}

@@ -1295,6 +1295,7 @@ export async function adminRoutes(app: FastifyInstance, container: Container): P
       const body = parse(
         z.object({
           baseFare: num.optional(), perKm: num.optional(), perMinute: num.optional(),
+          perKmAuDela: z.number().min(0).optional(), seuilKm: z.number().min(0).max(200).optional(),
           minFare: num.optional(), avgSpeedKmh: num.optional(),
           tvaRate: rate.optional(), feeRate: rate.optional(), insuranceRate: rate.optional(),
           trafficWeight: z.number().min(0).max(1).optional(), stopFee: z.number().min(0).optional(),

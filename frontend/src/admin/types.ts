@@ -164,6 +164,8 @@ export interface RideRow {
 export interface DriverRow { id: string; name: string; matricule: string; category: string; categories?: string[]; kycStatus: string; availability: string; rating: number; trips: number; balance: number; vip?: boolean; loyaltyTier?: string | null; electricRides?: number; suspensionReason?: string | null; phone?: string | null; photoUrl?: string | null; cancellations?: number; }
 export interface Pricing {
   baseFare: number; perKm: number; perMinute: number; minFare: number; avgSpeedKmh: number;
+  /** Second palier au kilomètre : prix du km au-delà de `seuilKm` (sans eux, barème linéaire). */
+  perKmAuDela?: number; seuilKm?: number;
   tvaRate: number; feeRate: number; insuranceRate: number; trafficWeight: number; stopFee: number;
   multipliers: Record<string, number>;
   /** Plafond des majorations du moment (trafic × demande), en pour cent du prix au compteur (15 par défaut). */

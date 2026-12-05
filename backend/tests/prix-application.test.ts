@@ -253,7 +253,8 @@ test('barème changé en console : l’application reçoit la grille et affiche 
   const put = await app.inject({ method: 'PUT', url: '/admin/pricing', headers: A, payload: { baseFare: 350, perKm: 120, perMinute: 17, minFare: 700 } });
   assert.equal(put.statusCode, 200, put.body);
   const config = (await app.inject({ method: 'GET', url: '/config' })).json() as { prix: { bareme: Record<string, number>; livraison: Record<string, number> } };
-  assert.deepEqual(config.prix.bareme, { baseFare: 350, perKm: 120, perMinute: 17, minFare: 700 });
+  // Le second palier au kilomètre (30 F au-delà de 12 km) reste celui de la grille en vigueur.
+  assert.deepEqual(config.prix.bareme, { baseFare: 350, perKm: 120, perMinute: 17, minFare: 700, perKmAuDela: 30, seuilKm: 12 });
   assert.equal(config.prix.livraison.perKm, 69);
   appli.appliquerGrillePrix(config.prix);
   try {

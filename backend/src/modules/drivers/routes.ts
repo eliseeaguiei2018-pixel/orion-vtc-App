@@ -91,8 +91,10 @@ export async function driverRoutes(app: FastifyInstance, container: Container): 
     const { id } = req.params as { id: string };
     if (!container.drivers.get(id)) throw notFound('Chauffeur introuvable');
     const body = parse(locationSchema, req.body);
-    await container.drivers.updateLocation(id, body.position);
+    const retenue = await container.drivers.updateLocation(id, body.position, body.telemetrie?.precision);
     if (body.telemetrie) container.drivers.setTelemetrie(id, body.telemetrie);
+    // Point grossier (antennes) alors qu'une position précise est connue : on garde la bonne.
+    if (!retenue && container.drivers.get(id)?.availability !== 'offline') return { status: 'ignored', raison: 'imprecis' };
 
     // Diffusion temps réel : suivi précis côté client (room de la course active).
     container.realtime.publish(driverRoom(id), 'driver.location', { driverId: id, position: body.position });

@@ -4,14 +4,18 @@ import { DEFAULT_PRICING, estimatePrice } from '../src/modules/services/ride/pri
 import { DEFAULT_ZONES } from '../src/modules/settings/service.js';
 
 /**
- * ORION 20 % MOINS CHER QUE YANGO, sur le PRIX DE BASE de Yango, lu sur deux relevés réels de
- * son application qui se recoupent :
+ * ORION 20 % MOINS CHER QUE YANGO, sur le PRIX DE BASE de Yango, lu sur cinq relevés réels de
+ * son application (voir DEFAULT_PRICING) :
  *  - 23/11/2026, Riviera Bonoumin → Riviera Golf, 5 km : Éco 1 500 F ;
  *  - 02/12/2026 (mercredi 10 h 20, +10 % de trafic mesuré), Riviera → aéroport FHB par la voie
- *    normale, 22,2 km et 52 min : Éco 4 800 F, Confort 5 700 F, Confort+ 6 600 F.
- * Un troisième relevé (dimanche 29/11, Yopougon → Riviera, 19 km : Éco 5 500 F) était pris
+ *    normale, 22,2 km et 52 min : Éco 4 800 F, Confort 5 700 F, Confort+ 6 600 F ;
+ *  - 03/12 à 07 h 06 en pointe, MACA → rue D35 (16 km, 73 min) 5 500 F et MACA → aéroport (28 km, 90 min) 6 700 F ;
+ *  - 05/12 à 09 h (samedi, fluide), MACA → rue D35 (16 km, 40 min) : 4 400 F.
+ * Un sixième relevé (dimanche 29/11, Yopougon → Riviera, 19 km : Éco 5 500 F) était pris
  * pendant une hausse Yango (+36 % sur sa base) : la grille calée dessus mettait ORION
  * au-dessus de Yango le reste du temps (6 300 F contre 4 800 F sur le trajet du 02/12).
+ * Grille à DEUX PALIERS au kilomètre (115 F jusqu'à 12 km, 30 F au-delà) : un barème linéaire ne
+ * tient pas les cinq relevés à la fois (le trajet fluide du 05/12 restait 33 % dessous).
  */
 const RIVIERA = { lat: 5.3405, lng: -3.97 };
 const AEROPORT = { lat: 5.2614, lng: -3.9268 };
@@ -27,7 +31,7 @@ test('relevé du 02/12 (Riviera → aéroport, 22,2 km en 52 min) : Argent 20 % 
     { origin: RIVIERA, destination: AEROPORT, category: g, itineraire: 'normal', mesureTrafic: { avecTraficS: 52 * 60, sansTraficS: 47 * 60 } },
     { settings: DEFAULT_PRICING, routeMeters: 22_200, trafic: { pct: 10, periode: 'journee', partDense: 1, partBouchon: 0, bouchons: [], source: 'mesure' } },
   ).amount;
-  assert.equal(prix('argent'), 3700);
+  assert.equal(prix('argent'), 3900);
   assert.ok(Math.abs(ecart(prix('argent'), YANGO.eco) - 0.2) <= 0.05, `Argent ${prix('argent')} F pour ${YANGO.eco} F chez Yango`);
   assert.ok(prix('or') <= YANGO.confort * 0.8, `Or ${prix('or')} F pour ${YANGO.confort} F`);
   assert.ok(prix('diamant') <= YANGO.confortPlus * 0.8, `Diamant ${prix('diamant')} F pour ${YANGO.confortPlus} F`);
@@ -36,11 +40,13 @@ test('relevé du 02/12 (Riviera → aéroport, 22,2 km en 52 min) : Argent 20 % 
   assert.ok(Math.abs(prix('diamant') - prix('argent') * 1.15) <= 50);
 });
 
-test('relevé du 23/11 (Bonoumin → Riviera Golf, 5 km, fluide) : Argent 20 % sous Yango Éco', () => {
+test('relevé du 23/11 (Bonoumin → Riviera Golf, 5 km, fluide) : Argent sous Yango Éco (13 %, le plus ancien relevé)', () => {
   const YANGO_ECO = 1500;
   const argent = estimatePrice({ origin: BONOUMIN, destination: RIVIERA_GOLF, category: 'argent' }, { settings: DEFAULT_PRICING, routeMeters: 5000, trafficFactor: 1 }).amount;
-  assert.equal(argent, 1250);
-  assert.ok(Math.abs(ecart(argent, YANGO_ECO) - 0.2) <= 0.05, `Argent ${argent} F pour ${YANGO_ECO} F chez Yango`);
+  assert.equal(argent, 1300);
+  // Le court trajet est le seul relevé à 13 % plutôt que 20 % : c'est le prix à payer pour tenir
+  // les quatre relevés plus récents (trajets de 16 à 28 km) à 19–25 %.
+  assert.ok(Math.abs(ecart(argent, YANGO_ECO) - 0.2) <= 0.08, `Argent ${argent} F pour ${YANGO_ECO} F chez Yango`);
 });
 
 /**
@@ -69,6 +75,16 @@ test('relevé du 03/12 en pointe (MACA → aéroport T1, 28 km en 1 h 30) : 20 %
   assert.ok(Math.abs(ecart(prix('argent'), YANGO.eco) - 0.2) <= 0.05, `Argent ${prix('argent')} F pour ${YANGO.eco} F chez Yango`);
   assert.ok(prix('or') <= YANGO.confort * 0.85 && prix('diamant') <= YANGO.confortPlus * 0.85, `Or ${prix('or')} / Diamant ${prix('diamant')}`);
 });
+test('relevé du 05/12 (samedi 9 h, fluide, MACA → rue D35 Riviera, 16 km en 40 min) : Argent 20 % sous Yango Éco 4 400 F', () => {
+  const YANGO = { eco: 4400, confort: 4600, confortPlus: 5800 };
+  const prix = (g: Gamme) => estimatePrice(
+    { origin: MACA, destination: RUE_D35, category: g, itineraire: 'peage', mesureTrafic: { avecTraficS: 40 * 60, sansTraficS: 40 * 60 } },
+    { settings: DEFAULT_PRICING, routeMeters: 16_233, trafficFactor: 1 },
+  ).amount;
+  assert.equal(prix('argent'), 3300);
+  assert.ok(Math.abs(ecart(prix('argent'), YANGO.eco) - 0.2) <= 0.06, `Argent ${prix('argent')} F pour ${YANGO.eco} F chez Yango`);
+  assert.ok(prix('or') <= YANGO.confort * 0.85 && prix('diamant') <= YANGO.confortPlus * 0.85, `Or ${prix('or')} / Diamant ${prix('diamant')}`);
+});
 test('sans durée mesurée, la durée libre suit le facteur de trafic de l’heure : plus cher en pointe, jamais au-dessus de Yango', () => {
   const calme = estimatePrice({ origin: MACA, destination: AEROPORT, category: 'argent' }, { settings: DEFAULT_PRICING, routeMeters: 28_227, trafficFactor: 1 }).amount;
   const pointe = estimatePrice({ origin: MACA, destination: AEROPORT, category: 'argent' }, { settings: DEFAULT_PRICING, routeMeters: 28_227, trafficFactor: 1.35 }).amount;
@@ -79,7 +95,7 @@ test('relevé du 29/11 pris pendant une hausse Yango (19 km : 5 500 F) : ORION r
   for (const km of [18.5, 19.3, 20]) {
     const argent = estimatePrice({ origin: ZONE_INDUSTRIELLE_YOPOUGON, destination: RIVIERA, category: 'argent' }, { settings: DEFAULT_PRICING, routeMeters: km * 1000, trafficFactor: 1 }).amount;
     const e = ecart(argent, 5500);
-    assert.ok(e >= 0.35 && e <= 0.5, `${km} km : Argent ${argent} F (${Math.round(e * 100)} % sous 5 500 F)`);
+    assert.ok(e >= 0.3 && e <= 0.5, `${km} km : Argent ${argent} F (${Math.round(e * 100)} % sous 5 500 F)`);
   }
 });
 

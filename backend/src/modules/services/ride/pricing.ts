@@ -19,6 +19,12 @@ export const BODY_SURCHARGE: Record<string, number> = { berline: 1.0, suv: 1.08 
  */
 export interface PricingSettings {
   baseFare: number; perKm: number; perMinute: number; minFare: number; avgSpeedKmh: number;
+  /**
+   * DEUX PALIERS AU KILOMÈTRE : `perKm` jusqu'à `seuilKm`, puis `perKmAuDela` pour chaque
+   * kilomètre au-delà. C'est la forme de la grille de Yango à Abidjan (le kilomètre coûte
+   * nettement moins cher sur les longs trajets) ; sans ces deux champs, le barème reste linéaire.
+   */
+  perKmAuDela: number; seuilKm: number;
   tvaRate: number; feeRate: number; insuranceRate: number; trafficWeight: number; stopFee: number;
   multipliers: Record<Tier, number>;
   /**
@@ -139,19 +145,24 @@ export interface ApprocheTarif {
  * toutes les apps.
  */
 /**
- * GRILLE 2.8.1 — 20 % SOUS YANGO, à tout moment de la journée.
+ * GRILLE 2.8.4 — 20 % SOUS YANGO, à tout moment de la journée.
  * Le temps facturé est la DURÉE RÉELLE du trajet avec le trafic du moment (comme chez Yango),
  * pas la durée à vitesse libre : c'est ce qui fait que l'écart reste de 20 % en pointe comme
- * aux heures calmes. Calée sur quatre relevés de l'application Yango (Éco) qui se recoupent :
+ * aux heures calmes. Calée sur cinq relevés de l'application Yango (Éco) :
  *  - 23/11, Bonoumin → Riviera Golf, 5 km fluide : 1 500 F ;
  *  - 02/12 10 h 20, Riviera → aéroport, 22,2 km en 52 min : 4 800 F ;
  *  - 03/12 07 h 06 (pointe du matin), MACA Yopougon → rue D35 Riviera, 16 km en 1 h 13 : 5 500 F ;
- *  - 03/12 07 h 06, MACA Yopougon → aéroport T1, 28 km en 1 h 30 : 6 700 F.
- * Yango ≈ 700 F + 62 F/km + 49 F/min (à ± 7 % sur les quatre) ; ORION hors taxes = 0,8 / 1,15 de
- * cela, prise en charge légèrement baissée pour les petits trajets : 450 F + 43 F/km + 34,5 F/min.
+ *  - 03/12 07 h 06, MACA Yopougon → aéroport T1, 28 km en 1 h 30 : 6 700 F ;
+ *  - 05/12 09 h (samedi, trafic fluide), MACA Yopougon → rue D35 Riviera, 16 km en 40 min : 4 400 F.
+ * Aucun barème linéaire ne tient 20 % sur les cinq (le trajet fluide du 05/12 restait à 33 %
+ * dessous, le court trajet du 23/11 à 13 %) : chez Yango le kilomètre coûte nettement moins cher
+ * au-delà d'une douzaine de kilomètres. D'où DEUX PALIERS : 115 F/km jusqu'à 12 km, 30 F/km
+ * au-delà, 29 F/min et 200 F de prise en charge (hors taxes) — soit, taxes comprises, 13 %,
+ * 19 %, 20 %, 19 % et 25 % sous les cinq relevés.
  */
 export const DEFAULT_PRICING: PricingSettings = {
-  baseFare: 450, perKm: 43, perMinute: 34.5, minFare: 700, avgSpeedKmh: 24,
+  baseFare: 200, perKm: 115, perMinute: 29, minFare: 700, avgSpeedKmh: 24,
+  perKmAuDela: 30, seuilKm: 12,
   tvaRate: TVA_RATE, feeRate: APP_FEE_RATE, insuranceRate: INSURANCE_RATE, trafficWeight: 0.6, stopFee: 250,
   multipliers: { argent: FLEET.argent.multiplier, or: FLEET.or.multiplier, diamant: FLEET.diamant.multiplier },
   majorationsPct: { argent: FLEET.argent.majorationPct, or: FLEET.or.majorationPct, diamant: FLEET.diamant.majorationPct },
@@ -198,8 +209,23 @@ export interface CategoryTariff {
   perKm: number;
   perMinute: number;
   minFare: number;
+  /** Prix du kilomètre au-delà de `seuilKm` (deuxième palier). */
+  perKmAuDela: number;
+  seuilKm: number;
   /** Vitesse moyenne urbaine présumée (km/h) pour estimer le temps. */
   avgSpeedKmh: number;
+}
+
+/** Palier au-delà du seuil tel qu'enregistré : un réglage sans ces champs reste linéaire. */
+export function paliersKm(s: Pick<PricingSettings, 'perKm' | 'perKmAuDela' | 'seuilKm'>): { perKmAuDela: number; seuilKm: number } {
+  const seuil = Number.isFinite(s.seuilKm) && s.seuilKm >= 0 ? s.seuilKm : DEFAULT_PRICING.seuilKm;
+  const auDela = Number.isFinite(s.perKmAuDela) && s.perKmAuDela >= 0 ? s.perKmAuDela : s.perKm;
+  return { perKmAuDela: auDela, seuilKm: seuil };
+}
+
+/** Coût de la distance hors taxes : premier palier jusqu'au seuil, second au-delà. */
+export function coutDistance(km: number, t: Pick<CategoryTariff, 'perKm' | 'perKmAuDela' | 'seuilKm'>): number {
+  return Math.min(km, t.seuilKm) * t.perKm + Math.max(0, km - t.seuilKm) * t.perKmAuDela;
 }
 
 export const DEFAULT_TIER: Tier = 'argent';
@@ -214,6 +240,8 @@ export function tariffForTier(tier: Tier, s: PricingSettings = DEFAULT_PRICING):
     perKm: s.perKm * m,
     perMinute: s.perMinute * m,
     minFare: s.minFare * m,
+    perKmAuDela: paliersKm(s).perKmAuDela * m,
+    seuilKm: paliersKm(s).seuilKm,
     avgSpeedKmh: s.avgSpeedKmh,
   };
 }
@@ -381,7 +409,7 @@ export function estimatePrice(req: EstimateRequest, ctx: PricingContext = {}): P
   const etaSeconds = Math.round(minutes * 60);
 
   const base = tariff.baseFare * bodyFactor;
-  const distanceCost = distanceKm * tariff.perKm * bodyFactor;
+  const distanceCost = coutDistance(distanceKm, tariff) * bodyFactor;
   const timeCost = minutes * tariff.perMinute * bodyFactor;
   // Chaque arrêt intermédiaire ajoute un forfait d'attente.
   const stopsCost = stops.length * s.stopFee * (s.multipliers[category] ?? 1);

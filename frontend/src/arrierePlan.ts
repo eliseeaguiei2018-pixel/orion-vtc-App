@@ -102,6 +102,30 @@ export function positionUnique(delaiMs = 10_000): Promise<{ lat: number; lng: nu
   });
 }
 
+/**
+ * Une lecture GPS PRÉCISE : suit le GPS jusqu'à un point d'au plus `precisionMaxM` mètres, ou
+ * rend le meilleur point vu dans le délai (null si aucun). Le premier point du téléphone est
+ * souvent celui des antennes (plusieurs kilomètres d'erreur) : on ne se met pas en ligne dessus.
+ */
+export function positionPreciseUnique(delaiMs = 15_000, precisionMaxM = 150): Promise<{ lat: number; lng: number; precision: number } | null> {
+  if (!('geolocation' in navigator)) return Promise.resolve(null);
+  return new Promise((ok) => {
+    let meilleur: { lat: number; lng: number; precision: number } | null = null;
+    let fini = false;
+    const finir = () => { if (fini) return; fini = true; navigator.geolocation.clearWatch(w); window.clearTimeout(minuteur); ok(meilleur); };
+    const w = navigator.geolocation.watchPosition(
+      (p) => {
+        const precision = Number.isFinite(p.coords.accuracy) ? p.coords.accuracy : 9999;
+        if (!meilleur || precision < meilleur.precision) meilleur = { lat: p.coords.latitude, lng: p.coords.longitude, precision };
+        if (precision <= precisionMaxM) finir();
+      },
+      () => finir(),
+      { enableHighAccuracy: true, maximumAge: 0, timeout: delaiMs },
+    );
+    const minuteur = window.setTimeout(finir, delaiMs);
+  });
+}
+
 /** Ouvre les réglages de l'app (permission de localisation refusée). */
 export function ouvrirReglagesPosition(): void {
   if (gpsNatif()) void BG.openSettings().catch(() => undefined);

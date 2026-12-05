@@ -41,9 +41,11 @@ export function distanceVol(a: Pt, b: Pt): number {
 
 /** Barème des courses (DEFAULT_PRICING du serveur). */
 export const BAREME = {
-  // Grille 2.8.1 : 20 % sous Yango à tout moment, le temps facturé étant la durée réelle avec
-  // trafic (relevés des 23/11, 02/12 et 03/12/2026 en pointe) : voir DEFAULT_PRICING du serveur.
-  baseFare: 450, perKm: 43, perMinute: 34.5, minFare: 700, avgSpeedKmh: 24,
+  // Grille 2.8.4 : 20 % sous Yango à tout moment, le temps facturé étant la durée réelle avec
+  // trafic, et DEUX PALIERS au kilomètre (115 F jusqu'à 12 km, 30 F au-delà), calée sur cinq
+  // relevés Yango (23/11, 02/12, 03/12 en pointe, 05/12 fluide) : voir DEFAULT_PRICING du serveur.
+  baseFare: 200, perKm: 115, perMinute: 29, minFare: 700, avgSpeedKmh: 24,
+  perKmAuDela: 30, seuilKm: 12,
   tvaRate: 0.05, feeRate: 0.1, insuranceRate: 0.04, trafficWeight: 0.6, stopFee: 250,
   bodySurcharge: { berline: 1, suv: 1.08 } as Record<string, number>,
   /** Majoration de chaque gamme par rapport à l'Argent, en pour cent du prix de la course. */
@@ -104,14 +106,22 @@ export function minutesApproche(metres: number, trafic?: string): number {
   const vitesse = APPROCHE.vitesseKmh / (FACTEUR_TRAFIC[trafic ?? 'fluid'] ?? 1);
   return Math.max(1, Math.round((km / vitesse) * 60));
 }
-interface BaremeHT { baseFare: number; perKm: number; perMinute: number; minFare: number }
+interface BaremeHT { baseFare: number; perKm: number; perMinute: number; minFare: number; perKmAuDela?: number; seuilKm?: number }
 /** Reprend un barème reçu du serveur, champ par champ, s'il est plausible (sinon on garde le nôtre). */
 function reprendreBareme(cible: BaremeHT, recu: Partial<BaremeHT> | undefined): void {
   if (!recu) return;
-  for (const k of ['baseFare', 'perKm', 'perMinute', 'minFare'] as const) {
+  for (const k of ['baseFare', 'perKm', 'perMinute', 'minFare', 'perKmAuDela', 'seuilKm'] as const) {
     const v = recu[k];
     if (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100_000) cible[k] = v;
   }
+  // Un barème reçu sans second palier est linéaire : le second palier suit le premier.
+  if (recu.perKm !== undefined && recu.perKmAuDela === undefined) cible.perKmAuDela = cible.perKm;
+}
+/** Coût de la distance hors taxes, comme le serveur : premier palier jusqu'au seuil, second au-delà. */
+export function coutDistance(km: number, b: BaremeHT): number {
+  const seuil = b.seuilKm ?? 12;
+  const auDela = b.perKmAuDela ?? b.perKm;
+  return Math.min(km, seuil) * b.perKm + Math.max(0, km - seuil) * auDela;
 }
 let ajustementDirection = 1;
 /** Coefficients des gammes reçus du serveur ; sans eux, l'aperçu garde ceux livrés avec l'app. */
@@ -346,7 +356,7 @@ export function prixCourse(d: {
   const arrets = d.stops?.length ?? 0;
 
   const base = s.baseFare * m * carrosserie;
-  const distance = km * s.perKm * m * carrosserie;
+  const distance = coutDistance(km, s) * m * carrosserie;
   const temps = minutes * s.perMinute * m * carrosserie;
   const coutArrets = arrets * s.stopFee * m;
   // Le trafic est déjà dans le temps facturé : aucun coefficient en plus (comme le serveur).

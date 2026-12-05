@@ -545,7 +545,8 @@ export function FinanceSection({ finance, ops, cashDebt, gateways, expenses, onE
 export function exampleFare(p: Pricing, tier: string, km: number): number {
   const m = p.multipliers[tier] ?? 1;
   const base = p.baseFare * m;
-  const distance = km * p.perKm * m;
+  const seuil = p.seuilKm ?? 12;
+  const distance = (Math.min(km, seuil) * p.perKm + Math.max(0, km - seuil) * (p.perKmAuDela ?? p.perKm)) * m;
   const time = (km / p.avgSpeedKmh) * 60 * p.perMinute * m;
   const subtotal = Math.max(base + distance + time, p.minFare * m);
   // Prix de l'Argent arrondi, puis la majoration de la gamme en pour cent, comme sur le serveur.
@@ -592,6 +593,7 @@ export function PricingEditor({ pricing, canWrite, onSave, onShadow, onMatrixCsv
     try {
       await onSave({
         baseFare: form.baseFare, perKm: form.perKm, perMinute: form.perMinute, minFare: form.minFare,
+        perKmAuDela: form.perKmAuDela ?? form.perKm, seuilKm: form.seuilKm ?? 12,
         avgSpeedKmh: form.avgSpeedKmh, tvaRate: form.tvaRate, feeRate: form.feeRate,
         insuranceRate: form.insuranceRate, trafficWeight: form.trafficWeight, stopFee: form.stopFee,
         multipliers: form.multipliers, majorationsPct: form.majorationsPct,
@@ -622,6 +624,8 @@ export function PricingEditor({ pricing, canWrite, onSave, onShadow, onMatrixCsv
         <div className="price-grid">
           <F label="Prise en charge (F)" k="baseFare" />
           <F label="Prix / km (F)" k="perKm" />
+          <label className="price-field"><span>Prix / km au-delà du seuil (F)</span><input type="number" step={5} min={0} value={form.perKmAuDela ?? form.perKm} onChange={(e) => setForm((f) => ({ ...f, perKmAuDela: Number(e.target.value) }))} disabled={!canWrite} /></label>
+          <label className="price-field"><span>Seuil du second palier (km)</span><input type="number" step={1} min={0} max={200} value={form.seuilKm ?? 12} onChange={(e) => setForm((f) => ({ ...f, seuilKm: Number(e.target.value) }))} disabled={!canWrite} /></label>
           <F label="Prix / min (F)" k="perMinute" />
           <F label="Course minimum (F)" k="minFare" />
           <F label="Vitesse moyenne (km/h)" k="avgSpeedKmh" step={1} />

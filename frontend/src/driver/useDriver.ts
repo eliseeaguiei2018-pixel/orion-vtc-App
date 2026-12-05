@@ -11,7 +11,7 @@ import { tr } from './i18n';
 import { pointA, projeter, useNavigation } from './navigation';
 import { demarrerMisesAJour, signalerNouvelleVersion } from '../miseAJour';
 import { relayerEvenementCourse } from '../CourseLiveUI';
-import { positionUnique, prevenir, preparerNotifications, ramenerAuPremierPlan, suivreGps, suivreGpsNavigateur, type PointGps } from '../arrierePlan';
+import { positionPreciseUnique, prevenir, preparerNotifications, ramenerAuPremierPlan, suivreGps, suivreGpsNavigateur, type PointGps } from '../arrierePlan';
 
 /** Destination de la navigation libre (hors course). */
 export interface DestinationLibre { cible: LatLng; nom: string; type: 'zone' | 'prevue' | 'siege' | 'lieu' }
@@ -71,6 +71,8 @@ export function useDriver() {
   const [position, setPosition] = useState<LatLng>(DEFAULT_POS);
   /** real : GPS reçu ; attente : pas encore de point ; refus / desactive : localisation bloquée ; simulated : démo. */
   const [gps, setGps] = useState<'real' | 'simulated' | 'attente' | 'refus' | 'desactive'>(() => (backend.live ? 'attente' : 'simulated'));
+  /** Précision (m) du dernier point GPS reçu : au-delà de 500 m, l'accueil prévient le chauffeur. */
+  const [gpsPrecision, setGpsPrecision] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const activeRef = useRef<ActiveRide | null>(null);
   activeRef.current = activeRide;
@@ -303,21 +305,27 @@ export function useDriver() {
   // « ORION Pro »). Hors service, la carte suit le GPS seulement tant que l'app est à
   // l'écran. Avec le serveur ORION, JAMAIS de position inventée : sans point GPS, le serveur
   // garde la dernière position réelle et le chauffeur ne peut pas se mettre en ligne.
-  const dernierPoint = useRef<{ t: number; precision: number; envoyeA: number; envoye: LatLng | null } | null>(null);
+  const dernierPoint = useRef<{ t: number; precision: number; envoyeA: number; envoye: LatLng | null; envoyePrecision: number } | null>(null);
   const appliquerPoint = useCallback((p: PointGps, enService: boolean) => {
     const d = dernierPoint.current;
     // Un point imprécis (antennes, > 100 m) n'écrase pas un point GPS récent et précis.
     if (d && p.precision > 100 && d.precision <= 50 && Date.now() - d.t < 15_000) return;
     const ici = { lat: p.lat, lng: p.lng };
     const avant = posRef.current;
-    dernierPoint.current = { t: Date.now(), precision: p.precision, envoyeA: d?.envoyeA ?? 0, envoye: d?.envoye ?? null };
+    dernierPoint.current = { t: Date.now(), precision: p.precision, envoyeA: d?.envoyeA ?? 0, envoye: d?.envoye ?? null, envoyePrecision: d?.envoyePrecision ?? Number.POSITIVE_INFINITY };
     setGps('real');
+    setGpsPrecision(Number.isFinite(p.precision) ? p.precision : null);
     // Batterie : l'écran n'est redessiné que si le véhicule a vraiment bougé (> 3 m).
     if (Math.abs(avant.lat - ici.lat) > 0.00003 || Math.abs(avant.lng - ici.lng) > 0.00003) { posRef.current = ici; setPosition(ici); }
     // En service : la position part aussitôt au serveur (clients, console), au plus toutes les 3 s.
-    if (enService && backend.live && session && Date.now() - (dernierPoint.current.envoyeA) > 3000) {
+    // JAMAIS un point grossier (antennes, > 1 500 m : les clients verraient le chauffeur à des
+    // kilomètres) ; un point moyen (> 300 m) seulement si aucun point précis n'est parti depuis 3 min.
+    const precisPartiRecemment = !!d && d.envoye !== null && d.envoyePrecision <= 300 && Date.now() - d.envoyeA < 180_000;
+    const envoyable = p.precision <= 300 || (p.precision <= 1500 && !precisPartiRecemment);
+    if (enService && backend.live && session && envoyable && Date.now() - (dernierPoint.current.envoyeA) > 3000) {
       dernierPoint.current.envoyeA = Date.now();
       dernierPoint.current.envoye = ici;
+      dernierPoint.current.envoyePrecision = p.precision;
       void backend.sendLocation(ici, lireTelemetrie(p.precision)).catch(() => undefined);
     }
   }, [backend, session]);
@@ -458,13 +466,17 @@ export function useDriver() {
       setActiveRide(null);
     },
     goOnline: () => run(async () => {
-      // Avec le serveur ORION, on ne se met pas en ligne à une position inventée : on attend un
-      // vrai point GPS (10 s au plus).
-      if (backend.live && !dernierPoint.current) {
-        const p = await positionUnique(10_000);
+      // Avec le serveur ORION, on ne se met pas en ligne à une position inventée ni approximative :
+      // il faut un vrai point GPS précis (≤ 300 m, moins d'une minute), sinon on l'attend (15 s au
+      // plus) ; au-delà de 1 500 m (antennes), on refuse — les clients verraient le chauffeur ailleurs.
+      const d = dernierPoint.current;
+      if (backend.live && !(d && d.precision <= 300 && Date.now() - d.t < 60_000)) {
+        const p = await positionPreciseUnique(15_000, 150);
         if (!p) throw new Error(tr('Position GPS introuvable : activez la localisation du téléphone, puis réessayez'));
-        posRef.current = p; setPosition(p); setGps('real');
-        dernierPoint.current = { t: Date.now(), precision: 50, envoyeA: 0, envoye: null };
+        if (p.precision > 1500) throw new Error(`${tr('Position GPS trop imprécise')} (± ${Math.round(p.precision)} m) : ${tr('sortez à l’air libre, activez la localisation haute précision, puis réessayez')}`);
+        const ici = { lat: p.lat, lng: p.lng };
+        posRef.current = ici; setPosition(ici); setGps('real'); setGpsPrecision(p.precision);
+        dernierPoint.current = { t: Date.now(), precision: p.precision, envoyeA: 0, envoye: null, envoyePrecision: Number.POSITIVE_INFINITY };
       }
       void preparerNotifications();
       await backend.goOnline(posRef.current);
@@ -583,7 +595,7 @@ export function useDriver() {
 
   return {
     backend, live: backend.live, booting, session, driver, finance, appConfig, driverConfig, activeRide, link,
-    notices, announcements, toast, settled, position, gps, busy, showToast, actions, navigation, navLibre,
+    notices, announcements, toast, settled, position, gps, gpsPrecision, busy, showToast, actions, navigation, navLibre,
     rentals, posteVersion, sosLive, sosOuvert, sosHorsLigne,
   };
 }

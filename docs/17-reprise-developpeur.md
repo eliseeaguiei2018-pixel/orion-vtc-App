@@ -127,20 +127,32 @@ devront réinstaller une fois.
 
 ### 4.4 Prix : 20 % sous Yango à tout moment
 La grille par défaut (`DEFAULT_PRICING`, `backend/src/modules/services/ride/pricing.ts`) est
-calée **20 % sous Yango Éco**, en pointe comme aux heures calmes : 450 F + 43 F/km +
-34,5 F/min hors taxes, minimum 700 F ; TVA 5 % et frais 10 % compris dans le prix affiché ;
-Or + 5 %, Diamant + 15 %. Le temps facturé est la **durée réelle du trajet avec le trafic**
-(comme chez Yango) : celle que Google mesure sur l'itinéraire choisi quand l'app la fournit,
-sinon la durée libre × facteur de l'heure (1 / 1,15 / 1,35). Calage sur quatre relevés Yango :
-23/11 (5 km fluide, 1 500 F), 02/12 (22,2 km en 52 min, 4 800 F), 03/12 07 h 06 en pointe
-(MACA → rue D35 Riviera, 16 km en 1 h 13, 5 500 F ; MACA → aéroport, 28 km en 1 h 30,
-6 700 F) : Yango ≈ 700 F + 62 F/km + 49 F/min à ± 7 %. La majoration de demande (surge,
-×1,3 au plus) est **plafonnée** (`plafondMajorationsPct`, 15 % par défaut, console ›
-Tarification). Les devis anonymes d'un même quartier comptent pour une seule demande :
-comparer les prix ne fait pas monter le sien. Au démarrage, une grille enregistrée avec
-l'ancien modèle (460/85/12,5 sur la durée libre) passe automatiquement à la nouvelle.
+calée **20 % sous Yango Éco**, en pointe comme aux heures calmes, avec **deux paliers au
+kilomètre** : 200 F de prise en charge + 115 F/km jusqu'à 12 km, 30 F/km au-delà (`perKmAuDela`,
+`seuilKm`) + 29 F/min hors taxes, minimum 700 F ; TVA 5 % et frais 10 % compris dans le prix
+affiché ; Or + 5 %, Diamant + 15 %. Le temps facturé est la **durée réelle du trajet avec le
+trafic** (comme chez Yango) : celle que Google mesure sur l'itinéraire choisi quand l'app la
+fournit, sinon la durée libre × facteur de l'heure (1 / 1,15 / 1,35). Calage sur cinq relevés
+Yango : 23/11 (5 km fluide, 1 500 F), 02/12 (22,2 km en 52 min, 4 800 F), 03/12 07 h 06 en
+pointe (MACA → rue D35 Riviera, 16 km en 1 h 13, 5 500 F ; MACA → aéroport, 28 km en 1 h 30,
+6 700 F), 05/12 09 h fluide (MACA → rue D35, 16 km en 40 min, 4 400 F) — soit 13 %, 19 %, 20 %,
+19 % et 25 % dessous ; aucun barème linéaire ne tient les cinq (le trajet fluide restait 33 %
+dessous). La majoration de demande (surge, ×1,3 au plus) est **plafonnée**
+(`plafondMajorationsPct`, 15 % par défaut, console › Tarification). Les devis anonymes d'un
+même quartier comptent pour une seule demande : comparer les prix ne fait pas monter le sien.
+Au démarrage, une grille enregistrée avec un ancien modèle (460/85/12,5 ou 450/43/34,5) passe
+automatiquement à la nouvelle ; une grille réglée en console sans second palier reste linéaire.
 L'application cliente recopie ces règles (`frontend/src/tarifServeur.ts`) ;
 `backend/tests/prix-yango.test.ts` et `prix-application.test.ts` les vérifient.
+
+### 4.4 bis Position du chauffeur : jamais un point approximatif
+ORION Pro ne se met en ligne que sur un **vrai point GPS précis** (≤ 150 m visé, 15 s au plus ;
+refus au-delà de 1 500 m) et n'envoie jamais au serveur un point des antennes (> 1 500 m), ni un
+point moyen (> 300 m) quand un point précis est parti il y a moins de 3 min (`useDriver.ts`,
+`arrierePlan.ts › positionPreciseUnique`). Le serveur ignore de son côté une position annoncée
+à plus de 1 500 m quand il en tient une précise de moins de 10 min (`DriverStore.updateLocation`).
+Un bandeau « Position imprécise » prévient le chauffeur au-delà de 500 m. Sans cela, le client
+voyait le chauffeur « à 13 km » alors que les deux apps étaient sur le même téléphone.
 
 ### 4.5 iOS
 Projets dans `frontend/ios` ; voir `NATIVE.md` et `scripts/construire-ios.sh`. Publication via
